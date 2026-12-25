@@ -1065,6 +1065,192 @@ for (const [c, ov] of Object.entries(masterOverrides)) {
   if (messages[c]) Object.assign(messages[c], ov);
 }
 
+const r2Overrides = {
+  "en": {
+    "shareLink": "Share link",
+    "shareLinkDesc": "Open system share sheet or copy clean page link",
+    "katagoCacheCleared": "Cached weights cleared.",
+    "katagoWeightLoaded": "Loaded {model} ({backend})",
+    "katagoWeightInvalid": "Invalid weight file.",
+    "errorEscapeText": "Something unexpected happened. You can reset settings or reload safely.",
+    "errorResetBtn": "Reset settings",
+    "errorReloadBtn": "Reload"
+  },
+  "zh-TW": {
+    "shareLink": "分享連結",
+    "shareLinkDesc": "開啟系統分享選單，或不支援時複製乾淨網址",
+    "katagoCacheCleared": "已清除快取權重。",
+    "katagoWeightLoaded": "已載入 {model}（{backend}）",
+    "katagoWeightInvalid": "權重檔格式無效。",
+    "errorEscapeText": "發生未預期錯誤，可先重設設定或重新載入畫面。",
+    "errorResetBtn": "重設設定",
+    "errorReloadBtn": "重新載入"
+  },
+  "zh-CN": {
+    "shareLink": "分享链接",
+    "shareLinkDesc": "打开系统分享菜单，不支持时复制干净网址",
+    "katagoCacheCleared": "已清除缓存权重。",
+    "katagoWeightLoaded": "已加载 {model}（{backend}）",
+    "katagoWeightInvalid": "权重文件格式无效。",
+    "errorEscapeText": "发生未预期错误，可重置设置或重新加载页面。",
+    "errorResetBtn": "重置设置",
+    "errorReloadBtn": "重新加载"
+  },
+  "ja": {
+    "shareLink": "リンクを共有",
+    "shareLinkDesc": "システム共有メニューを開くか、URLをコピーします",
+    "katagoCacheCleared": "キャッシュ済みの重みを削除しました。",
+    "katagoWeightLoaded": "{model} を読み込みました（{backend}）",
+    "katagoWeightInvalid": "無効な重みファイルです。",
+    "errorEscapeText": "予期しないエラーが発生しました。設定のリセットか再読み込みを試してください。",
+    "errorResetBtn": "設定をリセット",
+    "errorReloadBtn": "再読み込み"
+  },
+  "ko": {
+    "shareLink": "링크 공유",
+    "shareLinkDesc": "시스템 공유 창을 열거나 깔끔한 주소를 복사합니다",
+    "katagoCacheCleared": "캐시된 가중치를 삭제했습니다.",
+    "katagoWeightLoaded": "{model} 로드됨 ({backend})",
+    "katagoWeightInvalid": "유효하지 않은 가중치 파일입니다.",
+    "errorEscapeText": "예기치 않은 오류가 발생했습니다. 설정 초기화 또는 새로고침을 시도하세요.",
+    "errorResetBtn": "설정 초기화",
+    "errorReloadBtn": "새로고침"
+  },
+  "es": {
+    "shareLink": "Compartir enlace",
+    "shareLinkDesc": "Abre el menú de compartir o copia el enlace limpio",
+    "katagoCacheCleared": "Pesos en caché eliminados.",
+    "katagoWeightLoaded": "Cargado {model} ({backend})",
+    "katagoWeightInvalid": "Archivo de pesos no válido.",
+    "errorEscapeText": "Ocurrió un error inesperado. Puedes restablecer ajustes o recargar.",
+    "errorResetBtn": "Restablecer",
+    "errorReloadBtn": "Recargar"
+  },
+  "pt": {
+    "shareLink": "Compartilhar link",
+    "shareLinkDesc": "Abre o menu de compartilhamento ou copia o link limpo",
+    "katagoCacheCleared": "Pesos em cache limpos.",
+    "katagoWeightLoaded": "Carregado {model} ({backend})",
+    "katagoWeightInvalid": "Arquivo de pesos inválido.",
+    "errorEscapeText": "Ocorreu um erro inesperado. Redefina as configurações ou recarregue.",
+    "errorResetBtn": "Redefinir",
+    "errorReloadBtn": "Recarregar"
+  },
+  "fr": {
+    "shareLink": "Partager le lien",
+    "shareLinkDesc": "Ouvre le menu de partage ou copie le lien propre",
+    "katagoCacheCleared": "Poids en cache supprimés.",
+    "katagoWeightLoaded": "{model} chargé ({backend})",
+    "katagoWeightInvalid": "Fichier de poids invalide.",
+    "errorEscapeText": "Une erreur imprévue est survenue. Réinitialisez les réglages ou rechargez.",
+    "errorResetBtn": "Réinitialiser",
+    "errorReloadBtn": "Recharger"
+  },
+  "de": {
+    "shareLink": "Link teilen",
+    "shareLinkDesc": "System-Teilen-Menü öffnen oder sauberen Link kopieren",
+    "katagoCacheCleared": "Zwischengespeicherte Gewichte gelöscht.",
+    "katagoWeightLoaded": "{model} geladen ({backend})",
+    "katagoWeightInvalid": "Ungültige Gewichtungsdatei.",
+    "errorEscapeText": "Ein unerwarteter Fehler ist aufgetreten. Einstellungen zurücksetzen oder neu laden.",
+    "errorResetBtn": "Zurücksetzen",
+    "errorReloadBtn": "Neu laden"
+  },
+  "it": {
+    "shareLink": "Condividi link",
+    "shareLinkDesc": "Apre la condivisione di sistema o copia il link pulito",
+    "katagoCacheCleared": "Pesi nella cache eliminati.",
+    "katagoWeightLoaded": "Caricato {model} ({backend})",
+    "katagoWeightInvalid": "File pesi non valido.",
+    "errorEscapeText": "Si è verificato un errore imprevisto. Reimposta o ricarica la pagina.",
+    "errorResetBtn": "Reimposta",
+    "errorReloadBtn": "Ricarica"
+  },
+  "ru": {
+    "shareLink": "Поделиться ссылкой",
+    "shareLinkDesc": "Открыть меню отправки или скопировать чистую ссылку",
+    "katagoCacheCleared": "Кэшированные веса очищены.",
+    "katagoWeightLoaded": "Загружено {model} ({backend})",
+    "katagoWeightInvalid": "Неверный файл весов.",
+    "errorEscapeText": "Произошла непредвиденная ошибка. Сбросьте настройки или перезагрузите страницу.",
+    "errorResetBtn": "Сбросить",
+    "errorReloadBtn": "Перезагрузить"
+  },
+  "tr": {
+    "shareLink": "Bağlantıyı paylaş",
+    "shareLinkDesc": "Sistem paylaşım menüsünü aç veya temiz bağlantıyı kopyala",
+    "katagoCacheCleared": "Önbellekteki ağırlıklar temizlendi.",
+    "katagoWeightLoaded": "{model} yüklendi ({backend})",
+    "katagoWeightInvalid": "Geçersiz ağırlık dosyası.",
+    "errorEscapeText": "Beklenmeyen bir hata oluştu. Ayarları sıfırlayabilir veya yenileyebilirsiniz.",
+    "errorResetBtn": "Ayarları sıfırla",
+    "errorReloadBtn": "Yenile"
+  },
+  "ar": {
+    "shareLink": "مشاركة الرابط",
+    "shareLinkDesc": "افتح قائمة المشاركة أو انسخ الرابط النظيف",
+    "katagoCacheCleared": "تم مسح الأوزان المخزنة مؤقتًا.",
+    "katagoWeightLoaded": "تم تحميل {model} ({backend})",
+    "katagoWeightInvalid": "ملف أوزان غير صالح.",
+    "errorEscapeText": "حدث خطأ غير متوقع. يمكنك إعادة ضبط الإعدادات أو إعادة التحميل.",
+    "errorResetBtn": "إعادة الضبط",
+    "errorReloadBtn": "إعادة التحميل"
+  },
+  "hi": {
+    "shareLink": "लिंक साझा करें",
+    "shareLinkDesc": "सिस्टम शेयर मेनू खोलें या साफ़ लिंक कॉपी करें",
+    "katagoCacheCleared": "कैश किए गए वेट हटा दिए गए।",
+    "katagoWeightLoaded": "{model} लोड हुआ ({backend})",
+    "katagoWeightInvalid": "अमान्य वेट फ़ाइल।",
+    "errorEscapeText": "एक अप्रत्याशित त्रुटि हुई। आप सेटिंग रीसेट या पुनः लोड कर सकते हैं।",
+    "errorResetBtn": "रीसेट करें",
+    "errorReloadBtn": "पुनः लोड करें"
+  },
+  "bn": {
+    "shareLink": "লিঙ্ক শেয়ার করুন",
+    "shareLinkDesc": "সিস্টেম শেয়ার খুলুন বা পরিষ্কার লিঙ্ক কপি করুন",
+    "katagoCacheCleared": "ক্যাশ করা ওয়েট মুছে ফেলা হয়েছে।",
+    "katagoWeightLoaded": "{model} লোড হয়েছে ({backend})",
+    "katagoWeightInvalid": "অবৈধ ওয়েট ফাইল।",
+    "errorEscapeText": "একটি অপ্রত্যাশিত ত্রুটি ঘটেছে। সেটিংস রিসেট বা রিলোড করতে পারেন।",
+    "errorResetBtn": "রিসেট",
+    "errorReloadBtn": "রিলোড"
+  },
+  "id": {
+    "shareLink": "Bagikan tautan",
+    "shareLinkDesc": "Buka menu berbagi sistem atau salin tautan bersih",
+    "katagoCacheCleared": "Bobot cache dibersihkan.",
+    "katagoWeightLoaded": "Memuat {model} ({backend})",
+    "katagoWeightInvalid": "File bobot tidak valid.",
+    "errorEscapeText": "Terjadi kesalahan tak terduga. Anda dapat mengatur ulang atau memuat ulang.",
+    "errorResetBtn": "Atur ulang",
+    "errorReloadBtn": "Muat ulang"
+  },
+  "vi": {
+    "shareLink": "Chia sẻ liên kết",
+    "shareLinkDesc": "Mở bảng chia sẻ hệ thống hoặc sao chép liên kết sạch",
+    "katagoCacheCleared": "Đã xóa trọng số lưu đệm.",
+    "katagoWeightLoaded": "Đã tải {model} ({backend})",
+    "katagoWeightInvalid": "Tệp trọng số không hợp lệ.",
+    "errorEscapeText": "Đã xảy ra lỗi không mong muốn. Bạn có thể đặt lại cài đặt hoặc tải lại.",
+    "errorResetBtn": "Đặt lại",
+    "errorReloadBtn": "Tải lại"
+  },
+  "th": {
+    "shareLink": "แชร์ลิงก์",
+    "shareLinkDesc": "เปิดหน้าต่างแชร์ของระบบหรือคัดลอกลิงก์ที่สะอาด",
+    "katagoCacheCleared": "ล้างน้ำหนักที่แคชไว้แล้ว",
+    "katagoWeightLoaded": "โหลด {model} แล้ว ({backend})",
+    "katagoWeightInvalid": "ไฟล์น้ำหนักไม่ถูกต้อง",
+    "errorEscapeText": "เกิดข้อผิดพลาดที่ไม่คาดคิด คุณสามารถรีเซ็ตการตั้งค่าหรือโหลดใหม่ได้",
+    "errorResetBtn": "รีเซ็ตการตั้งค่า",
+    "errorReloadBtn": "โหลดใหม่"
+  }
+};
+for (const [c, ov] of Object.entries(r2Overrides)) {
+  if (messages[c]) Object.assign(messages[c], ov);
+}
+
 const languageNames = {
   en: 'English',
   'zh-TW': '繁體中文',

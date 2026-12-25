@@ -6,12 +6,15 @@
   const Classics = GoClassics;
   const P2P = GoP2P;
 
+  const PREFS_KEY = 'go-19x19-master.prefs';
+  const PREFS_SCHEMA_VERSION = 1;
   const LANG_KEY = 'go-19x19-master.language';
   const LEVEL_KEY = 'go-19x19-master.level';
   const KOMI_KEY = 'go-19x19-master.komi';
   const EVAL_STRENGTH_KEY = 'go-19x19-master.evalStrength';
   const RULE_KEY = 'go-19x19-master.rule';
   const TOUCH_CONFIRM_KEY = 'go-19x19-master.touchConfirm';
+  const ALL_STORAGE_KEYS = [PREFS_KEY, LANG_KEY, LEVEL_KEY, KOMI_KEY, EVAL_STRENGTH_KEY, RULE_KEY, TOUCH_CONFIRM_KEY];
 
   // DOM Elements
   const $ = id => document.getElementById(id);
@@ -121,6 +124,7 @@
     shareRoomLinkBtn: $('shareRoomLinkBtn'),
     shareRoomQrBtn: $('shareRoomQrBtn'),
     shareRoomDesc: $('shareRoomDesc'),
+    nativeShareBtn: $('nativeShareBtn'),
     shareBoardBtn: $('shareBoardBtn'),
     showQrBtn: $('showQrBtn'),
     copyShareUrlBtn: $('copyShareUrlBtn'),
@@ -155,6 +159,9 @@
     pvpCopyBtn: $('pvpCopyBtn'),
     pvpLeaveBtn: $('pvpLeaveBtn'),
     pvpErrorText: $('pvpErrorText'),
+    errorEscapeBar: $('errorEscapeBar'),
+    errorResetBtn: $('errorResetBtn'),
+    errorReloadBtn: $('errorReloadBtn'),
     appToast: $('appToast')
   };
 
@@ -203,12 +210,69 @@
   let myScoreAgreed = false;
   let peerScoreAgreed = false;
 
-  // Storage helpers
+  // Defensive storage helpers (schemaVersion + safe JSON fallback; archive-isolation safe)
   function safeGet(k, fb) {
     try { return localStorage.getItem(k) ?? fb; } catch { return fb; }
   }
   function safeSet(k, v) {
     try { localStorage.setItem(k, String(v)); } catch {}
+  }
+  function safeRemove(k) {
+    try { localStorage.removeItem(k); } catch {}
+  }
+  function readPrefsSnapshot() {
+    try {
+      const raw = localStorage.getItem(PREFS_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== 'object' || parsed.schemaVersion !== PREFS_SCHEMA_VERSION) return null;
+      return parsed;
+    } catch {
+      return null;
+    }
+  }
+  function persistPrefs() {
+    safeSet(LANG_KEY, langPref);
+    safeSet(LEVEL_KEY, aiLevel);
+    safeSet(RULE_KEY, defaultRule);
+    safeSet(KOMI_KEY, defaultKomi);
+    safeSet(EVAL_STRENGTH_KEY, evalStrength);
+    safeSet(TOUCH_CONFIRM_KEY, touchConfirmOn ? '1' : '0');
+    try {
+      localStorage.setItem(PREFS_KEY, JSON.stringify({
+        schemaVersion: PREFS_SCHEMA_VERSION,
+        lang: langPref,
+        level: aiLevel,
+        rule: defaultRule,
+        komi: defaultKomi,
+        evalStrength,
+        touchConfirm: touchConfirmOn
+      }));
+    } catch {}
+  }
+
+  // Global error escape hatch (never blocks normal gameplay)
+  function showErrorEscape() {
+    if (el.errorEscapeBar) el.errorEscapeBar.hidden = false;
+  }
+  window.addEventListener('error', ev => {
+    const msg = String(ev && ev.message || '');
+    if (/ResizeObserver loop/i.test(msg)) return;
+    showErrorEscape();
+  });
+  window.addEventListener('unhandledrejection', () => {
+    showErrorEscape();
+  });
+  if (el.errorResetBtn) {
+    el.errorResetBtn.addEventListener('click', () => {
+      for (const k of ALL_STORAGE_KEYS) safeRemove(k);
+      try { history.go(0); } catch {}
+    });
+  }
+  if (el.errorReloadBtn) {
+    el.errorReloadBtn.addEventListener('click', () => {
+      try { history.go(0); } catch {}
+    });
   }
 
   // Translation helper
@@ -223,11 +287,15 @@
     return s;
   }
 
-  // Toast near trigger element (top-layer popover="manual")
+  // Toast near trigger element (top-layer popover="manual", ~1.8s smooth fade-out, no layout shift)
   let toastTimer = null;
+  let toastFadeTimer = null;
   function showToast(text, anchorEl) {
     const box = el.appToast;
     if (!box) return;
+    if (toastTimer) clearTimeout(toastTimer);
+    if (toastFadeTimer) clearTimeout(toastFadeTimer);
+    box.classList.remove('is-leaving');
     box.textContent = text;
     try {
       if (box.matches(':popover-open')) box.hidePopover();
@@ -235,7 +303,6 @@
     } catch {
       box.style.display = 'block';
     }
-    // Position near anchor or bottom-center
     const rect = anchorEl && anchorEl.getBoundingClientRect ? anchorEl.getBoundingClientRect() : null;
     const bw = box.offsetWidth || 200;
     const bh = box.offsetHeight || 38;
@@ -249,10 +316,36 @@
     box.style.position = 'fixed';
     box.style.left = Math.round(left) + 'px';
     box.style.top = Math.round(top) + 'px';
-    if (toastTimer) clearTimeout(toastTimer);
     toastTimer = setTimeout(() => {
-      try { box.hidePopover(); } catch { box.style.display = 'none'; }
-    }, 2400);
+      box.classList.add('is-leaving');
+      toastFadeTimer = setTimeout(() => {
+        box.classList.remove('is-leaving');
+        try { box.hidePopover(); } catch { box.style.display = 'none'; }
+      }, 240);
+    }, 1560);
+  }
+
+  function cleanCanonicalUrl() {
+    if (location.protocol === 'file:') return 'https://peterkuo.github.io/go-19x19-master/';
+    return location.origin + location.pathname;
+  }
+
+  // R053: Prefer navigator.share, gracefully fall back to copying the clean URL + 1.8s toast
+  async function nativeShareLink(url, anchorEl) {
+    const shareUrl = url || cleanCanonicalUrl();
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: t('appTitle'),
+          text: t('appTitle'),
+          url: shareUrl
+        });
+        return;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+    }
+    copyText(shareUrl, anchorEl);
   }
 
   function copyText(text, anchorEl) {
@@ -349,7 +442,7 @@
     return evalStrength === 'ultra' ? 950 : evalStrength === 'deep' ? 450 : 200;
   }
 
-  // Core AI & Evaluation hooks (kept clean for go-9x9-master sync-ui.mjs patching)
+  // Core AI & Evaluation hooks (kept clean for go-19x19-master sync-ui.mjs patching)
   let evalSeq = 0;
   let aiSeq = 0;
 
@@ -391,7 +484,7 @@
   }
   if (katagoClearCacheBtn) {
     katagoClearCacheBtn.addEventListener('click', () => {
-      AI.clearWeightCache().then(() => { refreshCacheStatus(); showToast('Cache cleared', katagoClearCacheBtn); });
+      AI.clearWeightCache().then(() => { refreshCacheStatus(); showToast(t('katagoCacheCleared'), katagoClearCacheBtn); });
     });
   }
   if (katagoLocalFileInput) {
@@ -400,8 +493,8 @@
       if (!f) return;
       AI.loadLocalWeightFile(f).then(res => {
         refreshCacheStatus();
-        showToast('Loaded ' + res.modelId + ' (' + res.backend.toUpperCase() + ')');
-      }).catch(() => showToast('Invalid weight file'));
+        showToast(t('katagoWeightLoaded', { model: res.modelId, backend: res.backend.toUpperCase() }));
+      }).catch(() => showToast(t('katagoWeightInvalid')));
     });
   }
   el.help.addEventListener('click', refreshCacheStatus);
@@ -1298,8 +1391,20 @@
       ctx.fillRect(0, 0, 920, 920);
       ctx.drawImage(img, 0, 0, 920, 920);
       URL.revokeObjectURL(url);
-      canvas.toBlob(blob => {
+      canvas.toBlob(async blob => {
         if (!blob) return;
+        const shareUrl = buildShareUrl();
+        if (navigator.share && navigator.canShare && typeof File === 'function') {
+          try {
+            const file = new File([blob], 'go-19x19-master-board.png', { type: 'image/png' });
+            if (navigator.canShare({ files: [file] })) {
+              await navigator.share({ title: t('appTitle'), text: t('appTitle'), url: shareUrl, files: [file] });
+              return;
+            }
+          } catch (err) {
+            if (err && err.name === 'AbortError') return;
+          }
+        }
         const pngUrl = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.setAttribute('href', pngUrl);
@@ -1437,7 +1542,7 @@
   });
   el.touchConfirmToggle.addEventListener('change', () => {
     touchConfirmOn = el.touchConfirmToggle.checked;
-    safeSet(TOUCH_CONFIRM_KEY, touchConfirmOn ? '1' : '0');
+    persistPrefs();
     if (!touchConfirmOn) clearTouchPending();
   });
   el.territoryBtn.addEventListener('click', () => {
@@ -1447,17 +1552,34 @@
 
   el.levelSelect.addEventListener('change', () => {
     aiLevel = Number(el.levelSelect.value) || 3;
-    safeSet(LEVEL_KEY, aiLevel);
+    persistPrefs();
     renderAll();
   });
 
   el.language.addEventListener('change', () => {
     langPref = el.language.value;
-    safeSet(LANG_KEY, langPref);
+    persistPrefs();
     applyLanguage();
   });
 
   el.help.addEventListener('click', () => el.helpDialog.showModal());
+
+  // Global keyboard shortcuts: '?' opens Help, 'Esc' clears pending touch confirm (Ctrl/⌘+S handled by download.js)
+  document.addEventListener('keydown', ev => {
+    if (ev.defaultPrevented || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+    const tag = ev.target && ev.target.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (ev.target && ev.target.isContentEditable)) return;
+    if (ev.key === '?') {
+      if (!document.querySelector('dialog[open]')) {
+        ev.preventDefault();
+        refreshCacheStatus();
+        el.helpDialog.showModal();
+      }
+    } else if (ev.key === 'Escape' && pendingTouchIdx >= 0 && !document.querySelector('dialog[open]')) {
+      clearTouchPending();
+      renderBoard();
+    }
+  });
 
   el.quickShareBtn.addEventListener('click', () => {
     const inOnline = mode === 'online' && pvpRoomCode;
@@ -1530,7 +1652,7 @@
 
   el.evalStrengthSelect.addEventListener('change', () => {
     evalStrength = el.evalStrengthSelect.value;
-    safeSet(EVAL_STRENGTH_KEY, evalStrength);
+    persistPrefs();
     if (evalOn) renderAll();
   });
 
@@ -1630,8 +1752,7 @@
     defaultRule = selectedNewRule;
     defaultKomi = selectedNewKomi;
     const handicap = Number(el.optHandicapSelect.value) || 0;
-    safeSet(RULE_KEY, defaultRule);
-    safeSet(KOMI_KEY, defaultKomi);
+    persistPrefs();
     humanColor = selectedNewSide;
     if (mode === 'online' || mode === 'spectate' || mode === 'study' || mode === 'setup') mode = 'ai';
     studyReturnSnapshot = null;
@@ -1718,7 +1839,7 @@
     renderAll();
   });
   el.setupStartBtn.addEventListener('click', () => {
-    state = E.createState({ board: state.board, turn: state.turn, komi: state.komi });
+    state = E.createState({ board: state.board, turn: state.turn, ruleset: state.ruleset, komi: state.komi });
     humanColor = state.turn;
     mode = 'ai';
     renderAll();
@@ -1793,7 +1914,13 @@
     renderAll();
   });
 
-  // Share Dialog
+  // Share Dialog (R053: nativeShareBtn prefers navigator.share, falls back to clean URL copy + 1.8s toast)
+  if (el.nativeShareBtn) {
+    el.nativeShareBtn.addEventListener('click', () => {
+      const shareUrl = (mode === 'online' && pvpRoomCode) ? buildShareUrl() : cleanCanonicalUrl();
+      nativeShareLink(shareUrl, el.nativeShareBtn);
+    });
+  }
   el.shareBoardBtn.addEventListener('click', () => exportBoardPng(el.shareBoardBtn));
   el.showQrBtn.addEventListener('click', () => {
     el.shareDialog.close();
@@ -1902,23 +2029,27 @@
   // Expose update-safety check for site.js
   window.__go19x19MasterCanUpdate = () => state.history.length === 0 && !pvpSession;
 
-  // Initialize from storage & URL parameters
+  // Initialize from versioned storage snapshot (with legacy key fallback & corrupt JSON resilience) & URL params
   if (typeof RELEASE !== 'undefined') el.version.textContent = RELEASE;
-  langPref = safeGet(LANG_KEY, 'auto');
+  const savedPrefs = readPrefsSnapshot();
+  langPref = (savedPrefs && typeof savedPrefs.lang === 'string') ? savedPrefs.lang : safeGet(LANG_KEY, 'auto');
   const urlParams = new URLSearchParams(location.search);
   const urlLang = matchLanguage(urlParams.get('lang'));
   if (urlLang) langPref = urlLang;
 
-  aiLevel = Math.max(1, Math.min(6, Number(safeGet(LEVEL_KEY, '3')) || 3));
-  defaultRule = safeGet(RULE_KEY, E.DEFAULT_RULE) === 'japanese' ? 'japanese' : 'chinese';
-  touchConfirmOn = safeGet(TOUCH_CONFIRM_KEY, '1') !== '0';
+  const rawLevel = (savedPrefs && Number.isFinite(Number(savedPrefs.level))) ? Number(savedPrefs.level) : Number(safeGet(LEVEL_KEY, '3'));
+  aiLevel = Math.max(1, Math.min(6, rawLevel || 3));
+  const rawRule = (savedPrefs && typeof savedPrefs.rule === 'string') ? savedPrefs.rule : safeGet(RULE_KEY, E.DEFAULT_RULE);
+  defaultRule = rawRule === 'japanese' ? 'japanese' : 'chinese';
+  touchConfirmOn = (savedPrefs && typeof savedPrefs.touchConfirm === 'boolean') ? savedPrefs.touchConfirm : (safeGet(TOUCH_CONFIRM_KEY, '1') !== '0');
   el.touchConfirmToggle.checked = touchConfirmOn;
-  defaultKomi = Number(safeGet(KOMI_KEY, String(E.DEFAULT_KOMI)));
-  if (!Number.isFinite(defaultKomi)) defaultKomi = E.DEFAULT_KOMI;
-  evalStrength = safeGet(EVAL_STRENGTH_KEY, 'deep');
+  const rawKomi = (savedPrefs && Number.isFinite(Number(savedPrefs.komi))) ? Number(savedPrefs.komi) : Number(safeGet(KOMI_KEY, String(E.DEFAULT_KOMI)));
+  defaultKomi = Number.isFinite(rawKomi) ? rawKomi : E.DEFAULT_KOMI;
+  const rawEval = (savedPrefs && typeof savedPrefs.evalStrength === 'string') ? savedPrefs.evalStrength : safeGet(EVAL_STRENGTH_KEY, 'deep');
+  evalStrength = ['fast', 'deep', 'ultra'].includes(rawEval) ? rawEval : 'deep';
   el.evalStrengthSelect.value = evalStrength;
 
-  state = E.createState({ komi: defaultKomi });
+  state = E.createState({ ruleset: defaultRule, komi: defaultKomi });
 
   // Restore position or room from URL
   const roomParam = P2P.sanitizeRoomCode(urlParams.get('room'));

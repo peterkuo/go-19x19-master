@@ -4,20 +4,32 @@
 - 19×19 圍棋特級大師版（純靜態 WebGPU + 官方 KataGo v8，MIT 授權）：
   - 桌機 WebGPU 預設載入分片官方 **`g170-b20c256x2-s5303129600-d1228401921`**（44.80 MB FP16，4 片各 ≤ 12 MB）並永久寫入 IndexedDB 快取，附下載進度條與快取管理面板。
   - 無 WebGPU／手機端自動降級至官方 **`kata1-b6c96-s175395328-d26788732`**（1.96 MB FP16）防 OOM。
-  - L1–L5 由 `node tools/sync-ui.mjs` 單向承繼 `go-19x19` 已校準輕量引擎（`lite-ai.js`），L6 與「◎ 評估」全火力跑 KataGo PUCT MCTS。
+  - L1–L5 承繼已校準輕量引擎（`lite-ai.js`），L6 與「◎ 評估」全火力跑 KataGo PUCT MCTS。
 
-## 單檔離線版與授權
-- `offline.html`（2.94 MB）僅內嵌輕量 `b6c96` 並保留本機 `.fp16.bin` 選檔載入，不硬塞 45 MB Base64。
+## 單檔離線版、封存與授權
+- 目前版本：**`v002`**，正式網址：`https://peterkuo.github.io/go-19x19-master/`。
+- `offline.html`（2.96 MB）僅內嵌輕量 `b6c96` 並保留本機 `.fp16.bin` 選檔載入，不硬塞 45 MB Base64。
+- 歷史封存：`history/v001.html` 與 `history/index.json`（自 `d4f3da1` 封存，已修正 `tools/history.mjs` 舊版 `go-9x9` 下載檔名與儲存隔離前綴）。
 - 授權：MIT License（KataGo 程式碼與權重完整聲明見 `vendor/katago/NOTICE.txt`）。
-- 版本：`v001`，正式網址：`https://peterkuo.github.io/go-19x19-master/`。
+
+## 本輪（`v002`）R2 規範升級與 UI 打磨
+- **四層 `docs/KNOWLEDGE.md`**：對齊 `webapp-kit` `d6540e5`（≤ 150 行）。
+- **防禦性前端底線**：新增 `go-19x19-master.prefs`（`schemaVersion: 1`）與既有個別 key 並存且全面包 `try/catch`（損毀 JSON 安全降級）；加入全域 `error` / `unhandledrejection` 逃生條 `#errorEscapeBar`（重設設定採逐鍵 `removeItem`、重載採 `history.go(0)`，嚴守離線隔離）；零外部 CDN。
+- **Design Tokens、無障礙與 UI 打磨**：補齊 `--line`、`--tap-min: 44px`、`--shadow-sm/md`、`--ease`、全域 `:focus-visible`、`@media (prefers-reduced-motion: reduce)`；微調 `--muted: #5f5b52`（WCAG AA ≥ 5.4:1）與 `.move-chip.future` 可讀性；主要互動按鈕 ≥ 44×44px；棋盤與棋子圓點立體層次、按鈕微觸感；Toast 改 1.8s 平滑淡出不擠版。
+- **快捷鍵與 Open Graph**：補齊 `?` 開啟說明、`Esc` 取消觸控暫選，保留 `Ctrl/⌘+S` 下載離線單檔；補齊 `og:type` / `og:title` / `og:description` / `og:url`。
+- **R053 分享升級**：保留右上角獨立彎箭頭 `#quickShareBtn` 開啟 `#shareDialog`（遵守棋類憲法），彈窗頂端新增 `#nativeShareBtn` 優先呼叫 `navigator.share`，不支援降級複製乾淨正式網址＋1.8s Toast；分享棋盤 PNG 優先走 `navigator.canShare({ files })`。
+- **Bug 修復**：`tools/history.mjs` 修正 `go-9x9` 殘留；`tools/directory-names.mjs` 預設專案名修正；`app.js` 補齊 `setupStartBtn` 與啟動初始化遺漏的 `ruleset`；KataGo 快取提示全面改走 18 語系 `r2Overrides`。
+- **GitHub Actions CI**：新增 `.github/workflows/verify.yml` 與 `tools/smoke.mjs`（複用 `tools/preview.mjs` 安全放行清單）。
 
 ## 本機預覽、測試、建置及發布指令
-- 同步 UI：`node tools/sync-ui.mjs`
-- 離線打包：`node tools/offline.mjs`
+- 編下一版／離線打包：`node tools/prepare-preview.mjs`（或 `node tools/offline.mjs`）
+- 封存舊版：`node tools/history.mjs <full-published-commit>`
 - 規範驗證：`node --test tools/verify.mjs`（11/11 PASS）
-- 分片與大師校準：`node tools/calibrate-master.mjs 4`
+- 分片與大師校準：`node tools/calibrate-master.mjs 4`（4/4 = 100%）
+- CI 煙霧測試（需 playwright）：`node tools/smoke.mjs`
 - 預覽：`node tools/preview.mjs 4196`
 
-## 已測項目與結果
-- 分片 SHA-256、`verify.mjs` 11/11、KataGo L6 vs Lite L5 4/4 (100%)、實機雙視窗 + `file://offline.html` E2E 全數通過，詳見 `AUDIT_REPORT.md`。
+## 已測項目與結果、實機待測項目
+- 已通過：`verify.mjs` 11/11、`calibrate-master.mjs 4`（KataGo L6 vs Lite L5 4/4 = 100%）、無頭 Edge CDP（`1280×800`、`390×844`、互動、R053、QR `188×188`、`localStorage` 持久化、損毀 JSON 降級、錯誤逃生條、`file://offline.html`）全數 PASS（詳見 `AUDIT_REPORT.md`）。
 - 實機待測項目：具備實體獨立顯卡之桌面 Chrome/Edge 實機 WebGPU 推論速度與初次 44.8 MB 分片下載體驗。
+- 下一步：同步留意若日後從 `../go-19x19` 執行 `tools/sync-ui.mjs`，勿覆蓋本版 R2 規範升級。

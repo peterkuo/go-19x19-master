@@ -12,7 +12,7 @@ function enableDownload() {
   if (!/^https?:$/.test(location.protocol)) return;
   const link = document.createElement('a');
   link.setAttribute('href', location.pathname);
-  link.download = 'go-9x9-' + RELEASE + '.html';
+  link.download = 'go-19x19-master-' + RELEASE + '.html';
   link.dataset.text = 'download';
   link.textContent = messages[document.documentElement.lang].download;
   document.querySelector('dialog footer')?.prepend(link);
@@ -33,7 +33,7 @@ export function fixedHTML(html, version, license) {
       /(?:href|src)\s*=|serviceWorker|goatcounter|\bfetch\s*\(|XMLHttpRequest|sendBeacon|WebSocket/i.test(checked))
     throw Error('Review offline content and license before archiving '+version);
 
-  const key = 'archive:go-9x9:'+version+':';
+  const key = 'archive:go-19x19-master:'+version+':';
   const isolated = html.replace(/\blocalStorage\.(getItem|setItem|removeItem)\(/g,
     (_,method)=>"localStorage."+method+"('"+key+"' + ");
   if (/\blocalStorage\b|sessionStorage|indexedDB|document\.cookie|caches\.|navigator\.storage/.test(

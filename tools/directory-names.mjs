@@ -15,7 +15,7 @@ function isProjectId(text, code, project) {
     text.trim() === project[0].toUpperCase() + project.slice(1));
 }
 
-export function validateDirectoryNames(labels, project = 'go-9x9') {
+export function validateDirectoryNames(labels, project = 'go-19x19-master') {
   const problems = [];
   if (!labels || typeof labels !== 'object' || Array.isArray(labels))
     throw Error('Expected a locale map in tools/directory-names.json');

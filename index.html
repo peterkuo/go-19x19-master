@@ -5,7 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="author" content="TaiOne">
   <meta name="theme-color" content="#f4f1e8">
-  <meta name="description" content="19×19 Go — a calm, offline-ready 19x19 Weiqi/Baduk game with Chinese &amp; Japanese rules, 6-level AI, mobile precision loupe, study &amp; tsumego library, SGF import/export, and online P2P rooms.">
+  <meta name="description" content="19×19 Go Master — pure-static WebGPU KataGo b20c256x2 &amp; offline b6c96 Weiqi/Baduk game with Chinese &amp; Japanese rules, calibrated L1–L6 AI, mobile precision loupe, study &amp; tsumego library, SGF I/O, and online P2P rooms.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="19×19 Go Master">
+  <meta property="og:description" content="Play 19×19 Go against WebGPU-accelerated KataGo b20c256x2 neural network directly in your browser. Zero backend, offline-ready, 18 languages.">
+  <meta property="og:url" content="https://peterkuo.github.io/go-19x19-master/">
   <title>19×19 Go Master</title>
   <!-- web:head -->
   <link rel="manifest" href="./manifest.webmanifest">
@@ -227,7 +231,7 @@
         <span id="katagoCacheStatus" class="muted" dir="ltr">WebGPU / IndexedDB</span>
         <div class="katago-cache-btns">
           <button id="katagoClearCacheBtn" type="button" class="small-btn" data-text="katagoClearCache">Clear cached weights</button>
-          <label class="small-btn" style="cursor:pointer">
+          <label class="small-btn katago-file-btn">
             <span data-text="katagoLoadLocal">Load local .fp16.bin</span>
             <input id="katagoLocalFileInput" type="file" accept=".bin" hidden>
           </label>
@@ -410,6 +414,10 @@
       <span id="shareRoomDesc" class="export-pair-desc"></span>
     </div>
     <div class="export-grid">
+      <button id="nativeShareBtn" type="button" class="export-card export-card-wide export-card-primary">
+        <strong data-text="shareLink">Share link</strong>
+        <span data-text="shareLinkDesc">Open system share sheet or copy clean page link</span>
+      </button>
       <button id="shareBoardBtn" type="button" class="export-card export-card-wide">
         <strong data-text="shareBoard">Share board image + link</strong>
         <span data-text="shareBoardDesc">Export crisp PNG board with position link</span>
@@ -541,6 +549,14 @@
     </div>
     <p id="pvpErrorText" class="pvp-error" role="alert" hidden></p>
   </dialog>
+
+  <div id="errorEscapeBar" class="error-escape-bar" role="alert" hidden>
+    <span id="errorEscapeText" data-text="errorEscapeText">Something unexpected happened. You can reset settings or reload safely.</span>
+    <div class="error-escape-actions">
+      <button id="errorResetBtn" type="button" class="small-btn" data-text="errorResetBtn">Reset settings</button>
+      <button id="errorReloadBtn" type="button" class="small-btn primary-btn" data-text="errorReloadBtn">Reload</button>
+    </div>
+  </div>
 
   <div id="appToast" class="app-toast" popover="manual" role="status" aria-live="polite"></div>
 </body>
