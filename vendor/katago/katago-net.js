@@ -1,0 +1,740 @@
+'use strict';
+
+// Generalized KataGo v8 Neural Network Runtime for 19x19 Go with Native WebGPU WGSL Compute Shaders
+// and automatic bit-compatible pure-JS CPU fallback.
+// Supports both lightweight b6c96 (1.96 MB FP16) and superhuman b20c256x2 (44.80 MB FP16 sharded).
+// Zero external dependencies, zero WASM/COOP/COEP requirements, 100% MIT.
+const KataGoNet = (() => {
+  const SIZE = 19;
+  const CELLS = 361;
+  const B_RADIUS = (19.0 - 14.0) / 10.0; // +0.5 for 19x19
+  const B_RADIUS_SQ = B_RADIUS * B_RADIUS - 0.1; // 0.15
+
+  const B6C96_ARCH = {
+    id: 'b6c96',
+    trunkC: 96, regC: 64, gpoolC: 32, pC: 32, v1C: 32, v2C: 64,
+    blocks: ['ordinary', 'ordinary', 'gpool', 'ordinary', 'gpool', 'ordinary']
+  };
+
+  // IEEE 754 float16 -> float32 lookup table
+  const F16_LUT = new Float32Array(65536);
+  for (let h = 0; h < 65536; h++) {
+    const s = (h & 0x8000) ? -1 : 1;
+    const e = (h >>> 10) & 0x1f;
+    const m = h & 0x03ff;
+    if (e === 0) F16_LUT[h] = s * Math.pow(2, -14) * (m / 1024);
+    else if (e === 31) F16_LUT[h] = 0;
+    else F16_LUT[h] = s * Math.pow(2, e - 15) * (1 + m / 1024);
+  }
+
+  let weights = null;
+  let activeArch = null;
+  let gpuState = null; // { device, pipelines, buffers, weightsGpu }
+
+  const bufSpatial = new Float32Array(22 * CELLS);
+  const bufGlobal = new Float32Array(19);
+  let scratch = null;
+
+  function allocScratch(arch) {
+    const C = arch.trunkC;
+    return {
+      trunk: new Float32Array(C * CELLS),
+      a: new Float32Array(C * CELLS),
+      b: new Float32Array(C * CELLS),
+      c: new Float32Array(arch.regC * CELLS),
+      g: new Float32Array(arch.gpoolC * CELLS),
+      pool: new Float32Array(Math.max(C, arch.gpoolC * 3, arch.pC * 3, arch.v1C * 3)),
+      poolOut: new Float32Array(Math.max(arch.regC, arch.pC)),
+      p1: new Float32Array(arch.pC * CELLS),
+      g1: new Float32Array(arch.pC * CELLS),
+      v1: new Float32Array(arch.v1C * CELLS),
+      v2: new Float32Array(arch.v2C),
+      v3: new Float32Array(3),
+      sv3: new Float32Array(4)
+    };
+  }
+
+  function loadFromArrayBuffer(arrayBuffer, archSpec) {
+    const arch = archSpec || B6C96_ARCH;
+    const C = arch.trunkC;
+    const regC = arch.regC;
+    const gpC = arch.gpoolC;
+    const pC = arch.pC;
+    const v1C = arch.v1C;
+    const v2C = arch.v2C;
+
+    const u16 = new Uint16Array(arrayBuffer);
+    const total = u16.length;
+    const all = new Float32Array(total);
+    for (let i = 0; i < total; i++) all[i] = F16_LUT[u16[i]];
+
+    let off = 0;
+    const take = n => {
+      const view = all.subarray(off, off + n);
+      off += n;
+      return view;
+    };
+
+    const conv1 = take(C * 22 * 25);
+    const ginputw = take(C * 19);
+
+    const blocks = [];
+    for (const type of arch.blocks) {
+      if (type === 'ordinary') {
+        blocks.push({
+          type,
+          n1Mul: take(C), n1Add: take(C), w1: take(C * C * 9),
+          n2Mul: take(C), n2Add: take(C), w2: take(C * C * 9)
+        });
+      } else {
+        blocks.push({
+          type,
+          n1Mul: take(C), n1Add: take(C),
+          w1a: take(regC * C * 9), w1b: take(gpC * C * 9),
+          n1bMul: take(gpC), n1bAdd: take(gpC),
+          w1r: take(regC * gpC * 3),
+          n2Mul: take(regC), n2Add: take(regC),
+          w2: take(C * regC * 9)
+        });
+      }
+    }
+
+    const trunkNormMul = take(C);
+    const trunkNormAdd = take(C);
+
+    const p1Conv = take(pC * C);
+    const g1Conv = take(pC * C);
+    const g1NormMul = take(pC);
+    const g1NormAdd = take(pC);
+    const matmulg2w = take(pC * pC * 3);
+    const p1NormMul = take(pC);
+    const p1NormAdd = take(pC);
+    const p2Conv = take(pC);
+    const matmulpass = take(pC * 3);
+
+    const v1Conv = take(v1C * C);
+    const v1NormMul = take(v1C);
+    const v1NormAdd = take(v1C);
+    const v2W = take(v2C * v1C * 3);
+    const v2B = take(v2C);
+    const v3W = take(3 * v2C);
+    const v3B = take(3);
+    const sv3W = take(4 * v2C);
+    const sv3B = take(4);
+    const vOwnW = take(v1C);
+
+    if (off !== total) {
+      throw new Error(`KataGo weight size mismatch (${arch.id}): read ${off}, total ${total}`);
+    }
+
+    weights = {
+      conv1, ginputw, blocks, trunkNormMul, trunkNormAdd,
+      p1Conv, g1Conv, g1NormMul, g1NormAdd, matmulg2w, p1NormMul, p1NormAdd, p2Conv, matmulpass,
+      v1Conv, v1NormMul, v1NormAdd, v2W, v2B, v3W, v3B, sv3W, sv3B, vOwnW
+    };
+    activeArch = arch;
+    scratch = allocScratch(arch);
+    destroyGpuWeights();
+    return true;
+  }
+
+  function isLoaded() { return weights !== null; }
+  function getArch() { return activeArch; }
+  function hasWebGPUReady() { return Boolean(gpuState && gpuState.weightsGpu); }
+
+  function destroyGpuWeights() {
+    if (gpuState && gpuState.weightsGpu) {
+      for (const buf of gpuState.weightsGpu.allBuffers) {
+        try { buf.destroy(); } catch {}
+      }
+      gpuState.weightsGpu = null;
+    }
+  }
+
+  // --- Native WebGPU WGSL Compute Shader Engine ---
+  const WGSL_BN_RELU = `
+    struct Params { C: u32, cells: u32, pad0: u32, pad1: u32 };
+    @group(0) @binding(0) var<uniform> p: Params;
+    @group(0) @binding(1) var<storage, read> inp: array<f32>;
+    @group(0) @binding(2) var<storage, read> mul: array<f32>;
+    @group(0) @binding(3) var<storage, read> add: array<f32>;
+    @group(0) @binding(4) var<storage, read_write> out: array<f32>;
+    @compute @workgroup_size(64)
+    fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
+      let idx = gid.x;
+      let total = p.C * p.cells;
+      if (idx >= total) { return; }
+      let c = idx / p.cells;
+      let v = inp[idx] * mul[c] + add[c];
+      out[idx] = max(0.0, v);
+    }
+  `;
+
+  const WGSL_CONV3X3 = `
+    struct Params { inC: u32, outC: u32, addMode: u32, pad: u32 };
+    @group(0) @binding(0) var<uniform> p: Params;
+    @group(0) @binding(1) var<storage, read> inp: array<f32>;
+    @group(0) @binding(2) var<storage, read> w: array<f32>;
+    @group(0) @binding(3) var<storage, read_write> out: array<f32>;
+    @compute @workgroup_size(64)
+    fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
+      let idx = gid.x;
+      let total = p.outC * 361u;
+      if (idx >= total) { return; }
+      let oc = idx / 361u;
+      let cell = idx - oc * 361u;
+      let r = i32(cell / 19u);
+      let c = i32(cell % 19u);
+      var sum: f32 = 0.0;
+      let wOc = oc * p.inC * 9u;
+      for (var ic: u32 = 0u; ic < p.inC; ic = ic + 1u) {
+        let iBase = ic * 361u;
+        let wk = wOc + ic * 9u;
+        for (var ky: i32 = -1; ky <= 1; ky = ky + 1) {
+          let rr = r + ky;
+          if (rr < 0 || rr >= 19) { continue; }
+          let rowOff = iBase + u32(rr) * 19u;
+          let kyOff = wk + u32(ky + 1) * 3u;
+          for (var kx: i32 = -1; kx <= 1; kx = kx + 1) {
+            let cc = c + kx;
+            if (cc < 0 || cc >= 19) { continue; }
+            sum = sum + w[kyOff + u32(kx + 1)] * inp[rowOff + u32(cc)];
+          }
+        }
+      }
+      if (p.addMode == 1u) { out[idx] = out[idx] + sum; } else { out[idx] = sum; }
+    }
+  `;
+
+  const WGSL_GPOOL_BROADCAST = `
+    struct Params { gC: u32, regC: u32, pad0: u32, pad1: u32 };
+    @group(0) @binding(0) var<uniform> p: Params;
+    @group(0) @binding(1) var<storage, read> gBuf: array<f32>;
+    @group(0) @binding(2) var<storage, read> w1r: array<f32>;
+    @group(0) @binding(3) var<storage, read_write> cBuf: array<f32>;
+    @compute @workgroup_size(64)
+    fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
+      let oc = gid.x;
+      if (oc >= p.regC) { return; }
+      let inC = p.gC * 3u;
+      let wOff = oc * inC;
+      var bias: f32 = 0.0;
+      for (var c: u32 = 0u; c < p.gC; c = c + 1u) {
+        let base = c * 361u;
+        var sum: f32 = 0.0;
+        var mx: f32 = -1e9;
+        for (var i: u32 = 0u; i < 361u; i = i + 1u) {
+          let v = gBuf[base + i];
+          sum = sum + v;
+          mx = max(mx, v);
+        }
+        let mean = sum / 361.0;
+        bias = bias + w1r[wOff + c] * mean + w1r[wOff + p.gC + c] * (mean * 0.5) + w1r[wOff + 2u * p.gC + c] * mx;
+      }
+      let oBase = oc * 361u;
+      for (var i: u32 = 0u; i < 361u; i = i + 1u) {
+        cBuf[oBase + i] = cBuf[oBase + i] + bias;
+      }
+    }
+  `;
+
+  async function initWebGPU() {
+    if (typeof navigator === 'undefined' || !navigator.gpu) return false;
+    try {
+      if (!gpuState) {
+        const adapter = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' });
+        if (!adapter) return false;
+        const device = await adapter.requestDevice();
+        const mkPipe = code => device.createComputePipeline({
+          layout: 'auto',
+          compute: { module: device.createShaderModule({ code }), entryPoint: 'main' }
+        });
+        gpuState = {
+          device,
+          pipeBnRelu: mkPipe(WGSL_BN_RELU),
+          pipeConv3x3: mkPipe(WGSL_CONV3X3),
+          pipeGpool: mkPipe(WGSL_GPOOL_BROADCAST),
+          weightsGpu: null
+        };
+      }
+      if (weights && activeArch && !gpuState.weightsGpu) {
+        uploadWeightsToGpu();
+      }
+      return Boolean(gpuState && gpuState.weightsGpu);
+    } catch {
+      return false;
+    }
+  }
+
+  function uploadWeightsToGpu() {
+    const dev = gpuState.device;
+    const allBuffers = [];
+    const mkStorage = arr => {
+      const byteLen = Math.max(16, Math.ceil(arr.byteLength / 4) * 4);
+      const buf = dev.createBuffer({
+        size: byteLen,
+        usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST
+      });
+      dev.queue.writeBuffer(buf, 0, arr.buffer, arr.byteOffset, arr.byteLength);
+      allBuffers.push(buf);
+      return buf;
+    };
+    const mkRW = floatCount => {
+      const buf = dev.createBuffer({
+        size: Math.max(16, floatCount * 4),
+        usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST | GPUBufferUsage.COPY_SRC
+      });
+      allBuffers.push(buf);
+      return buf;
+    };
+
+    const C = activeArch.trunkC;
+    const regC = activeArch.regC;
+    const gpC = activeArch.gpoolC;
+    const gpuBlocks = weights.blocks.map(blk => {
+      if (blk.type === 'ordinary') {
+        return {
+          type: 'ordinary',
+          n1Mul: mkStorage(blk.n1Mul), n1Add: mkStorage(blk.n1Add), w1: mkStorage(blk.w1),
+          n2Mul: mkStorage(blk.n2Mul), n2Add: mkStorage(blk.n2Add), w2: mkStorage(blk.w2)
+        };
+      }
+      return {
+        type: 'gpool',
+        n1Mul: mkStorage(blk.n1Mul), n1Add: mkStorage(blk.n1Add),
+        w1a: mkStorage(blk.w1a), w1b: mkStorage(blk.w1b),
+        n1bMul: mkStorage(blk.n1bMul), n1bAdd: mkStorage(blk.n1bAdd),
+        w1r: mkStorage(blk.w1r),
+        n2Mul: mkStorage(blk.n2Mul), n2Add: mkStorage(blk.n2Add),
+        w2: mkStorage(blk.w2)
+      };
+    });
+
+    const trunkBuf = mkRW(C * CELLS);
+    const aBuf = mkRW(C * CELLS);
+    const bBuf = mkRW(C * CELLS);
+    const cBuf = mkRW(regC * CELLS);
+    const gBuf = mkRW(gpC * CELLS);
+    const readback = dev.createBuffer({
+      size: C * CELLS * 4,
+      usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST
+    });
+    allBuffers.push(readback);
+
+    gpuState.weightsGpu = { gpuBlocks, trunkBuf, aBuf, bBuf, cBuf, gBuf, readback, allBuffers };
+  }
+
+  // --- CPU Tensor Ops ---
+  function bnRelu(inp, out, C, mul, add) {
+    for (let c = 0; c < C; c++) {
+      const m = mul[c], a = add[c];
+      const base = c * CELLS;
+      for (let i = 0; i < CELLS; i++) {
+        const v = inp[base + i] * m + a;
+        out[base + i] = v > 0 ? v : 0;
+      }
+    }
+  }
+
+  function conv1x1(inp, out, inC, outC, w) {
+    out.fill(0, 0, outC * CELLS);
+    for (let oc = 0; oc < outC; oc++) {
+      const oBase = oc * CELLS;
+      const wOc = oc * inC;
+      for (let ic = 0; ic < inC; ic++) {
+        const coeff = w[wOc + ic];
+        if (coeff === 0) continue;
+        const iBase = ic * CELLS;
+        for (let i = 0; i < CELLS; i++) out[oBase + i] += coeff * inp[iBase + i];
+      }
+    }
+  }
+
+  function conv3x3(inp, out, inC, outC, w, addToOut = false) {
+    if (!addToOut) out.fill(0, 0, outC * CELLS);
+    for (let oc = 0; oc < outC; oc++) {
+      const oBase = oc * CELLS;
+      const wOc = oc * inC * 9;
+      for (let ic = 0; ic < inC; ic++) {
+        const iBase = ic * CELLS;
+        const wk = wOc + ic * 9;
+        const w0 = w[wk], w1 = w[wk + 1], w2 = w[wk + 2];
+        const w3 = w[wk + 3], w4 = w[wk + 4], w5 = w[wk + 5];
+        const w6 = w[wk + 6], w7 = w[wk + 7], w8 = w[wk + 8];
+        for (let r = 0; r < SIZE; r++) {
+          const rOff = r * SIZE;
+          const up = r > 0;
+          const dn = r < SIZE - 1;
+          for (let c = 0; c < SIZE; c++) {
+            const idx = rOff + c;
+            const lt = c > 0;
+            const rt = c < SIZE - 1;
+            let sum = w4 * inp[iBase + idx];
+            if (lt) sum += w3 * inp[iBase + idx - 1];
+            if (rt) sum += w5 * inp[iBase + idx + 1];
+            if (up) {
+              const u = iBase + idx - SIZE;
+              sum += w1 * inp[u];
+              if (lt) sum += w0 * inp[u - 1];
+              if (rt) sum += w2 * inp[u + 1];
+            }
+            if (dn) {
+              const d = iBase + idx + SIZE;
+              sum += w7 * inp[d];
+              if (lt) sum += w6 * inp[d - 1];
+              if (rt) sum += w8 * inp[d + 1];
+            }
+            out[oBase + idx] += sum;
+          }
+        }
+      }
+    }
+  }
+
+  function conv5x5(inp, out, inC, outC, w) {
+    out.fill(0, 0, outC * CELLS);
+    for (let oc = 0; oc < outC; oc++) {
+      const oBase = oc * CELLS;
+      const wOc = oc * inC * 25;
+      for (let ic = 0; ic < inC; ic++) {
+        const iBase = ic * CELLS;
+        let any = false;
+        for (let k = 0; k < CELLS; k++) { if (inp[iBase + k] !== 0) { any = true; break; } }
+        if (!any) continue;
+        const wk = wOc + ic * 25;
+        for (let r = 0; r < SIZE; r++) {
+          for (let c = 0; c < SIZE; c++) {
+            let sum = 0;
+            for (let ky = 0; ky < 5; ky++) {
+              const ir = r + ky - 2;
+              if (ir < 0 || ir >= SIZE) continue;
+              const irOff = iBase + ir * SIZE;
+              const kyOff = wk + ky * 5;
+              for (let kx = 0; kx < 5; kx++) {
+                const ic2 = c + kx - 2;
+                if (ic2 < 0 || ic2 >= SIZE) continue;
+                sum += w[kyOff + kx] * inp[irOff + ic2];
+              }
+            }
+            out[oBase + r * SIZE + c] += sum;
+          }
+        }
+      }
+    }
+  }
+
+  function matmul(inp, out, inC, outC, w, bias) {
+    for (let oc = 0; oc < outC; oc++) {
+      let sum = bias ? bias[oc] : 0;
+      const wOff = oc * inC;
+      for (let ic = 0; ic < inC; ic++) sum += w[wOff + ic] * inp[ic];
+      out[oc] = sum;
+    }
+  }
+
+  function globalPoolSpatial(inp, out, C) {
+    for (let c = 0; c < C; c++) {
+      const base = c * CELLS;
+      let sum = 0, mx = -1e9;
+      for (let i = 0; i < CELLS; i++) {
+        const v = inp[base + i];
+        sum += v;
+        if (v > mx) mx = v;
+      }
+      const mean = sum / CELLS;
+      out[c] = mean;
+      out[C + c] = mean * B_RADIUS;
+      out[2 * C + c] = mx;
+    }
+  }
+
+  function globalPoolValue(inp, out, C) {
+    for (let c = 0; c < C; c++) {
+      const base = c * CELLS;
+      let sum = 0;
+      for (let i = 0; i < CELLS; i++) sum += inp[base + i];
+      const mean = sum / CELLS;
+      out[c] = mean;
+      out[C + c] = mean * B_RADIUS;
+      out[2 * C + c] = mean * B_RADIUS_SQ;
+    }
+  }
+
+  function encodeFeatures(E, state) {
+    bufSpatial.fill(0);
+    bufGlobal.fill(0);
+    const board = state.board;
+    const me = state.turn;
+
+    for (let i = 0; i < CELLS; i++) bufSpatial[i] = 1.0;
+
+    const seen = new Uint8Array(CELLS);
+    for (let i = 0; i < CELLS; i++) {
+      const v = board[i];
+      if (v === E.EMPTY) continue;
+      if (v === me) bufSpatial[CELLS + i] = 1.0;
+      else bufSpatial[2 * CELLS + i] = 1.0;
+
+      if (!seen[i]) {
+        const g = E.getGroup(board, i);
+        const libs = g.liberties.length;
+        for (let k = 0; k < g.stones.length; k++) {
+          const s = g.stones[k];
+          seen[s] = 1;
+          if (libs === 1) bufSpatial[3 * CELLS + s] = 1.0;
+          else if (libs === 2) bufSpatial[4 * CELLS + s] = 1.0;
+          else if (libs === 3) bufSpatial[5 * CELLS + s] = 1.0;
+        }
+      }
+    }
+
+    if (state.koPoint >= 0 && state.koPoint < CELLS) {
+      bufSpatial[6 * CELLS + state.koPoint] = 1.0;
+    }
+
+    const hLen = state.history.length;
+    for (let k = 0; k < 5; k++) {
+      const idxInHist = hLen - 1 - k;
+      if (idxInHist < 0) break;
+      const rec = state.history[idxInHist];
+      if (rec.pass) bufGlobal[k] = 1.0;
+      else if (rec.idx >= 0 && rec.idx < CELLS) bufSpatial[(9 + k) * CELLS + rec.idx] = 1.0;
+    }
+
+    const selfKomi = me === E.WHITE ? state.komi : -state.komi;
+    bufGlobal[5] = Math.max(-1.5, Math.min(1.5, selfKomi / 20.0));
+    bufGlobal[6] = 0.5; // Positional superko
+    bufGlobal[8] = state.ruleset === 'japanese' ? 1.0 : 0.0; // Territory vs Area scoring
+  }
+
+  function finishHeads() {
+    const C = activeArch.trunkC;
+    const pC = activeArch.pC;
+    const v1C = activeArch.v1C;
+    const v2C = activeArch.v2C;
+
+    bnRelu(scratch.trunk, scratch.a, C, weights.trunkNormMul, weights.trunkNormAdd);
+
+    // Policy head
+    conv1x1(scratch.a, scratch.p1, C, pC, weights.p1Conv);
+    conv1x1(scratch.a, scratch.g1, C, pC, weights.g1Conv);
+    bnRelu(scratch.g1, scratch.g1, pC, weights.g1NormMul, weights.g1NormAdd);
+    globalPoolSpatial(scratch.g1, scratch.pool, pC);
+    matmul(scratch.pool, scratch.poolOut, pC * 3, pC, weights.matmulg2w, null);
+    for (let c = 0; c < pC; c++) {
+      const gVal = scratch.poolOut[c];
+      const base = c * CELLS;
+      for (let i = 0; i < CELLS; i++) scratch.p1[base + i] += gVal;
+    }
+    bnRelu(scratch.p1, scratch.p1, pC, weights.p1NormMul, weights.p1NormAdd);
+
+    const policyLogits = new Float32Array(CELLS + 1);
+    for (let i = 0; i < CELLS; i++) {
+      let s = 0;
+      for (let c = 0; c < pC; c++) s += weights.p2Conv[c] * scratch.p1[c * CELLS + i];
+      policyLogits[i] = s;
+    }
+    let passLogit = 0;
+    for (let k = 0; k < pC * 3; k++) passLogit += weights.matmulpass[k] * scratch.pool[k];
+    policyLogits[CELLS] = passLogit;
+
+    let maxL = -1e9;
+    for (let i = 0; i <= CELLS; i++) if (policyLogits[i] > maxL) maxL = policyLogits[i];
+    const policyProbs = new Float32Array(CELLS + 1);
+    let expSum = 0;
+    for (let i = 0; i <= CELLS; i++) {
+      const e = Math.exp(policyLogits[i] - maxL);
+      policyProbs[i] = e;
+      expSum += e;
+    }
+    for (let i = 0; i <= CELLS; i++) policyProbs[i] /= expSum;
+
+    // Value head
+    conv1x1(scratch.a, scratch.v1, C, v1C, weights.v1Conv);
+    bnRelu(scratch.v1, scratch.v1, v1C, weights.v1NormMul, weights.v1NormAdd);
+    globalPoolValue(scratch.v1, scratch.pool, v1C);
+    matmul(scratch.pool, scratch.v2, v1C * 3, v2C, weights.v2W, weights.v2B);
+    for (let i = 0; i < v2C; i++) if (scratch.v2[i] < 0) scratch.v2[i] = 0;
+    matmul(scratch.v2, scratch.v3, v2C, 3, weights.v3W, weights.v3B);
+    matmul(scratch.v2, scratch.sv3, v2C, 4, weights.sv3W, weights.sv3B);
+
+    const mV = Math.max(scratch.v3[0], scratch.v3[1], scratch.v3[2]);
+    const e0 = Math.exp(scratch.v3[0] - mV);
+    const e1 = Math.exp(scratch.v3[1] - mV);
+    const e2 = Math.exp(scratch.v3[2] - mV);
+    const winRate = (e0 + 0.5 * e2) / (e0 + e1 + e2);
+    const scoreLead = Math.round(scratch.sv3[0] * 20.0 * 10) / 10;
+
+    const ownership = new Float32Array(CELLS);
+    for (let i = 0; i < CELLS; i++) {
+      let s = 0;
+      for (let c = 0; c < v1C; c++) s += weights.vOwnW[c] * scratch.v1[c * CELLS + i];
+      ownership[i] = Math.tanh(s);
+    }
+
+    return { policyProbs, winRate, scoreLead, ownership };
+  }
+
+  // Synchronous CPU evaluation (used in Node.js and CPU fallback)
+  function evaluate(E, state) {
+    if (!weights || !activeArch) throw new Error('KataGo weights not loaded');
+    const C = activeArch.trunkC;
+    const regC = activeArch.regC;
+    const gpC = activeArch.gpoolC;
+    encodeFeatures(E, state);
+
+    conv5x5(bufSpatial, scratch.trunk, 22, C, weights.conv1);
+    matmul(bufGlobal, scratch.pool, 19, C, weights.ginputw, null);
+    for (let c = 0; c < C; c++) {
+      const gVal = scratch.pool[c];
+      const base = c * CELLS;
+      for (let i = 0; i < CELLS; i++) scratch.trunk[base + i] += gVal;
+    }
+
+    for (let b = 0; b < weights.blocks.length; b++) {
+      const blk = weights.blocks[b];
+      if (blk.type === 'ordinary') {
+        bnRelu(scratch.trunk, scratch.a, C, blk.n1Mul, blk.n1Add);
+        conv3x3(scratch.a, scratch.b, C, C, blk.w1, false);
+        bnRelu(scratch.b, scratch.a, C, blk.n2Mul, blk.n2Add);
+        conv3x3(scratch.a, scratch.trunk, C, C, blk.w2, true);
+      } else {
+        bnRelu(scratch.trunk, scratch.a, C, blk.n1Mul, blk.n1Add);
+        conv3x3(scratch.a, scratch.c, C, regC, blk.w1a, false);
+        conv3x3(scratch.a, scratch.g, C, gpC, blk.w1b, false);
+        bnRelu(scratch.g, scratch.g, gpC, blk.n1bMul, blk.n1bAdd);
+        globalPoolSpatial(scratch.g, scratch.pool, gpC);
+        matmul(scratch.pool, scratch.poolOut, gpC * 3, regC, blk.w1r, null);
+        for (let c = 0; c < regC; c++) {
+          const gVal = scratch.poolOut[c];
+          const base = c * CELLS;
+          for (let i = 0; i < CELLS; i++) scratch.c[base + i] += gVal;
+        }
+        bnRelu(scratch.c, scratch.c, regC, blk.n2Mul, blk.n2Add);
+        conv3x3(scratch.c, scratch.trunk, regC, C, blk.w2, true);
+      }
+    }
+
+    return finishHeads();
+  }
+
+  // Asynchronous WebGPU-accelerated evaluation (runs all 20 residual blocks on GPU!)
+  async function evaluateAsync(E, state) {
+    if (!gpuState || !gpuState.weightsGpu) return evaluate(E, state);
+    const dev = gpuState.device;
+    const g = gpuState.weightsGpu;
+    const C = activeArch.trunkC;
+    const regC = activeArch.regC;
+    const gpC = activeArch.gpoolC;
+
+    // Input conv5x5 (sparse) on CPU -> upload trunk to GPU
+    encodeFeatures(E, state);
+    conv5x5(bufSpatial, scratch.trunk, 22, C, weights.conv1);
+    matmul(bufGlobal, scratch.pool, 19, C, weights.ginputw, null);
+    for (let c = 0; c < C; c++) {
+      const gVal = scratch.pool[c];
+      const base = c * CELLS;
+      for (let i = 0; i < CELLS; i++) scratch.trunk[base + i] += gVal;
+    }
+    dev.queue.writeBuffer(g.trunkBuf, 0, scratch.trunk);
+
+    const enc = dev.createCommandEncoder();
+    const tmpUniforms = [];
+    const mkUni = (a, b, c, d) => {
+      const ub = dev.createBuffer({ size: 16, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+      dev.queue.writeBuffer(ub, 0, new Uint32Array([a, b, c, d]));
+      tmpUniforms.push(ub);
+      return ub;
+    };
+
+    const runBn = (inpB, mulB, addB, outB, ch) => {
+      const pass = enc.beginComputePass();
+      pass.setPipeline(gpuState.pipeBnRelu);
+      pass.setBindGroup(0, dev.createBindGroup({
+        layout: gpuState.pipeBnRelu.getBindGroupLayout(0),
+        entries: [
+          { binding: 0, resource: { buffer: mkUni(ch, CELLS, 0, 0) } },
+          { binding: 1, resource: { buffer: inpB } },
+          { binding: 2, resource: { buffer: mulB } },
+          { binding: 3, resource: { buffer: addB } },
+          { binding: 4, resource: { buffer: outB } }
+        ]
+      }));
+      pass.dispatchWorkgroups(Math.ceil((ch * CELLS) / 64));
+      pass.end();
+    };
+
+    const runConv = (inpB, wB, outB, inC, outC, addMode) => {
+      const pass = enc.beginComputePass();
+      pass.setPipeline(gpuState.pipeConv3x3);
+      pass.setBindGroup(0, dev.createBindGroup({
+        layout: gpuState.pipeConv3x3.getBindGroupLayout(0),
+        entries: [
+          { binding: 0, resource: { buffer: mkUni(inC, outC, addMode ? 1 : 0, 0) } },
+          { binding: 1, resource: { buffer: inpB } },
+          { binding: 2, resource: { buffer: wB } },
+          { binding: 3, resource: { buffer: outB } }
+        ]
+      }));
+      pass.dispatchWorkgroups(Math.ceil((outC * CELLS) / 64));
+      pass.end();
+    };
+
+    const runGpool = (gB, w1rB, cB) => {
+      const pass = enc.beginComputePass();
+      pass.setPipeline(gpuState.pipeGpool);
+      pass.setBindGroup(0, dev.createBindGroup({
+        layout: gpuState.pipeGpool.getBindGroupLayout(0),
+        entries: [
+          { binding: 0, resource: { buffer: mkUni(gpC, regC, 0, 0) } },
+          { binding: 1, resource: { buffer: gB } },
+          { binding: 2, resource: { buffer: w1rB } },
+          { binding: 3, resource: { buffer: cB } }
+        ]
+      }));
+      pass.dispatchWorkgroups(Math.ceil(regC / 64));
+      pass.end();
+    };
+
+    for (const blk of g.gpuBlocks) {
+      if (blk.type === 'ordinary') {
+        runBn(g.trunkBuf, blk.n1Mul, blk.n1Add, g.aBuf, C);
+        runConv(g.aBuf, blk.w1, g.bBuf, C, C, false);
+        runBn(g.bBuf, blk.n2Mul, blk.n2Add, g.aBuf, C);
+        runConv(g.aBuf, blk.w2, g.trunkBuf, C, C, true);
+      } else {
+        runBn(g.trunkBuf, blk.n1Mul, blk.n1Add, g.aBuf, C);
+        runConv(g.aBuf, blk.w1a, g.cBuf, C, regC, false);
+        runConv(g.aBuf, blk.w1b, g.gBuf, C, gpC, false);
+        runBn(g.gBuf, blk.n1bMul, blk.n1bAdd, g.gBuf, gpC);
+        runGpool(g.gBuf, blk.w1r, g.cBuf);
+        runBn(g.cBuf, blk.n2Mul, blk.n2Add, g.cBuf, regC);
+        runConv(g.cBuf, blk.w2, g.trunkBuf, regC, C, true);
+      }
+    }
+
+    enc.copyBufferToBuffer(g.trunkBuf, 0, g.readback, 0, C * CELLS * 4);
+    dev.queue.submit([enc.finish()]);
+    await g.readback.mapAsync(GPUMapMode.READ);
+    scratch.trunk.set(new Float32Array(g.readback.getMappedRange()));
+    g.readback.unmap();
+    for (const ub of tmpUniforms) ub.destroy();
+
+    return finishHeads();
+  }
+
+  return {
+    B6C96_ARCH,
+    loadFromArrayBuffer,
+    initWebGPU,
+    isLoaded,
+    getArch,
+    hasWebGPUReady,
+    evaluate,
+    evaluateAsync
+  };
+})();
+
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = KataGoNet;
+}

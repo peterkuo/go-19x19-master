@@ -1,0 +1,60 @@
+{
+  "id": "b20c256",
+  "name": "g170-b20c256x2-s5303129600-d1228401921",
+  "version": 8,
+  "totalFloats": 23489175,
+  "totalBytes": 46978350,
+  "sha256": "13ebe3356d6b709d43e3262308ef214aa95e2463633dba02900966b87b521849",
+  "arch": {
+    "trunkC": 256,
+    "regC": 192,
+    "gpoolC": 64,
+    "pC": 48,
+    "v1C": 48,
+    "v2C": 112,
+    "blocks": [
+      "ordinary",
+      "ordinary",
+      "ordinary",
+      "ordinary",
+      "ordinary",
+      "ordinary",
+      "gpool",
+      "ordinary",
+      "ordinary",
+      "ordinary",
+      "ordinary",
+      "gpool",
+      "ordinary",
+      "ordinary",
+      "ordinary",
+      "ordinary",
+      "gpool",
+      "ordinary",
+      "ordinary",
+      "ordinary"
+    ]
+  },
+  "shards": [
+    {
+      "file": "part00.bin",
+      "bytes": 12582912,
+      "sha256": "373d3008baebb85b0a678c5d8885638a3a05478e082cbccc6eb9fb144c0c2039"
+    },
+    {
+      "file": "part01.bin",
+      "bytes": 12582912,
+      "sha256": "2946cded826dee230d1e22ff268729510b499c9496ed3b625d94e2a6ed499dcc"
+    },
+    {
+      "file": "part02.bin",
+      "bytes": 12582912,
+      "sha256": "50e1db2bc65a30a9f085ca1748689d718ad514345779f8f9d37a47dd54c6fd09"
+    },
+    {
+      "file": "part03.bin",
+      "bytes": 9229614,
+      "sha256": "ccab8957d208a16fefab69a53e20f4f75309e44f18c4d523a333a9ee28162af7"
+    }
+  ]
+}

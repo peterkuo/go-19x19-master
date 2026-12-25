@@ -1,0 +1,547 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f4f1e8">
+  <meta name="description" content="19×19 Go — a calm, offline-ready 19x19 Weiqi/Baduk game with Chinese &amp; Japanese rules, 6-level AI, mobile precision loupe, study &amp; tsumego library, SGF import/export, and online P2P rooms.">
+  <title>19×19 Go Master</title>
+  <!-- web:head -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/app-192.png">
+  <link rel="apple-touch-icon" href="./icons/app-180.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./version.js"></script>
+  <script defer src="./locales.js"></script>
+  <script defer src="./engine.js"></script>
+  <script defer src="./lite-ai.js"></script>
+  <script defer src="./vendor/katago/katago-net.js"></script>
+  <script defer src="./ai.js"></script>
+  <script defer src="./classics.js"></script>
+  <script defer src="./qr.js"></script>
+  <script defer src="./pvp.js"></script>
+  <script defer src="./app.js"></script>
+  <script defer src="./site.js"></script>
+  <script defer src="./download.js"></script>
+  <script defer src="./versions.js"></script>
+  <!-- /web:head -->
+</head>
+<body>
+  <main>
+    <header class="topbar">
+      <div class="title-group">
+        <strong id="appTitle" data-text="appTitle">19×19 Go</strong>
+        <span id="modeBadge" class="mode-badge"></span>
+        <span class="version-line" dir="ltr"><small id="version"></small> <small class="author-tag">by TaiOne</small></span>
+      </div>
+      <div class="top-controls">
+        <select id="levelSelect" aria-label="AI Level"></select>
+        <select id="language" aria-label="Language"></select>
+        <button id="quickShareBtn" type="button" aria-label="Share" title="Share"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 5l7 7-7 7"/><path d="M21 12H10a7 7 0 0 0-7 7v1"/></svg></button>
+        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <div class="status-area">
+      <div class="status-bar" role="status" aria-live="polite">
+        <div class="status-main">
+          <span id="turnDot" class="stone-dot black" aria-hidden="true"></span>
+          <span id="statusText"></span>
+        </div>
+        <div class="status-right">
+          <span id="capturesInfo" class="captures-pill" dir="ltr"></span>
+          <button id="territoryBtn" type="button" class="mini-pill subtle-pill" aria-pressed="false" data-text="territoryBtn">Score est.</button>
+          <button id="resumeAiBtn" type="button" class="mini-pill" hidden data-text="resumeAiFromHere">▶ Let AI move</button>
+          <button id="backToStudyBtn" type="button" class="mini-pill" hidden data-text="backToStudy">↩ Back to study</button>
+          <select id="localAssistSelect" class="mini-sel" hidden aria-label="Computer assist">
+            <option value="off" data-text="assistOff">Off</option>
+            <option value="both" data-text="assistBoth">Both sides</option>
+            <option value="black" data-text="assistBlack">Black only</option>
+            <option value="white" data-text="assistWhite">White only</option>
+          </select>
+          <button id="pvpRulesBtn" type="button" class="mini-pill subtle-pill" hidden data-text="assistRule">Computer assist</button>
+          <span id="statusMeta" dir="ltr"></span>
+        </div>
+      </div>
+
+      <div id="scoringBanner" class="pvp-banner scoring-banner" hidden role="region" aria-label="Scoring confirmation">
+        <div class="scoring-info">
+          <strong id="scoringHeadline" data-text="scoringPrompt">Both passed — tap dead stones to mark, then confirm score.</strong>
+          <span id="scoringScoreLine" dir="ltr"></span>
+        </div>
+        <div class="pvp-banner-actions">
+          <button id="resumePlayBtn" type="button" class="small-btn" data-text="resumePlay">Continue playing</button>
+          <button id="confirmScoreBtn" type="button" class="small-btn primary-btn" data-text="confirmScore">✓ Confirm score</button>
+        </div>
+      </div>
+
+      <div id="katagoBar" class="katago-bar" hidden role="status">
+        <div class="katago-prog-wrap">
+          <span id="katagoStatusText">KataGo WebGPU</span>
+          <div class="katago-prog-track"><div id="katagoProgFill" class="katago-prog-fill"></div></div>
+        </div>
+      </div>
+
+      <div id="pvpConsentBanner" class="pvp-banner" hidden role="alert">
+        <span id="pvpConsentText"></span>
+        <div class="pvp-banner-actions">
+          <button id="pvpDeclineBtn" type="button" class="small-btn" data-text="pvpDecline">Decline</button>
+          <button id="pvpAcceptBtn" type="button" class="small-btn primary-btn" data-text="pvpAccept">Accept</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="moveLog" class="move-log" aria-label="Move history"></div>
+
+    <section class="board-stage" aria-label="19x19 Go Board">
+      <div id="boardWrap" class="board-wrap">
+        <svg id="boardSvg" viewBox="0 0 600 600" role="application" aria-label="19 by 19 Go board"></svg>
+        <div id="boardLoupe" class="board-loupe" hidden aria-hidden="true">
+          <svg id="loupeSvg" viewBox="0 0 140 140"></svg>
+          <span id="loupeCoord" class="loupe-coord" dir="ltr"></span>
+        </div>
+        <div id="touchConfirmBar" class="touch-confirm-bar" hidden>
+          <button id="touchConfirmBtn" type="button" class="primary-btn">✓ <span id="touchConfirmCoord" dir="ltr"></span></button>
+          <button id="touchCancelBtn" type="button" aria-label="Cancel">✕</button>
+        </div>
+      </div>
+    </section>
+
+    <nav id="playBar" class="action-bar" aria-label="Game controls">
+      <div class="move-slot move-slot-go">
+        <button id="undoBtn" type="button">
+          <span class="btn-icon" aria-hidden="true">↶</span>
+          <span class="btn-label" data-text="undo">Undo</span>
+        </button>
+        <button id="redoBtn" type="button">
+          <span class="btn-icon" aria-hidden="true">↷</span>
+          <span class="btn-label" data-text="redo">Forward</span>
+        </button>
+        <button id="swapBtn" type="button">
+          <span class="btn-icon" aria-hidden="true">⇅</span>
+          <span class="btn-label" data-text="swapSides">Swap</span>
+        </button>
+        <button id="passBtn" type="button">
+          <span class="btn-icon" aria-hidden="true">⏭</span>
+          <span class="btn-label" data-text="passMove">Pass</span>
+        </button>
+      </div>
+      <div id="evalSlot" class="eval-slot is-pair">
+        <button id="evalBtn" type="button" aria-pressed="false">
+          <span class="btn-icon" aria-hidden="true">◎</span>
+          <span class="btn-label" data-text="evaluate">Evaluate</span>
+        </button>
+        <select id="evalStrengthSelect" class="eval-mini-sel" aria-label="Evaluation strength">
+          <option value="fast" data-text="evalFast">Fast</option>
+          <option value="deep" data-text="evalDeep" selected>Deep</option>
+          <option value="ultra" data-text="evalUltra">Maximum</option>
+        </select>
+      </div>
+      <div id="bottomEndSlot" class="end-slot">
+        <button id="newGameQuickBtn" type="button" aria-haspopup="dialog">
+          <span class="btn-icon" aria-hidden="true">↺</span>
+          <span class="btn-label" data-text="newGameShort">New game</span>
+        </button>
+        <button id="menuBtn" type="button" aria-haspopup="dialog">
+          <span class="btn-icon" aria-hidden="true">☰</span>
+          <span class="btn-label" data-text="modesMenu">Modes</span>
+        </button>
+      </div>
+    </nav>
+
+    <section id="setupBar" class="setup-bar" hidden aria-label="Endgame setup">
+      <div class="setup-header">
+        <div class="setup-toggles">
+          <button id="setupBrushBlack" type="button" class="pill-btn" aria-pressed="true" data-text="setupBrushBlack">● Black</button>
+          <button id="setupBrushWhite" type="button" class="pill-btn" aria-pressed="false" data-text="setupBrushWhite">○ White</button>
+          <button id="setupBrushEmpty" type="button" class="pill-btn" aria-pressed="false" data-text="setupBrushEmpty">✕ Clear</button>
+        </div>
+        <div class="setup-toggles">
+          <button id="setupTurnBtn" type="button" class="pill-btn"></button>
+          <button id="setupRuleBtn" type="button" class="pill-btn"></button>
+          <button id="setupKomiBtn" type="button" class="pill-btn"></button>
+          <button id="setupShareBtn" type="button" class="pill-btn" data-text="setupShare">Share</button>
+        </div>
+        <span class="setup-hint" id="setupHint" data-text="setupHint">Select a brush, then tap intersections on the board.</span>
+      </div>
+      <div class="setup-actions">
+        <button id="setupClearBtn" type="button" data-text="setupClear">Clear board</button>
+        <button id="setupCancelBtn" type="button" data-text="setupCancel">Cancel</button>
+        <button id="setupStartBtn" type="button" class="primary-btn" data-text="setupStart">Start playing</button>
+      </div>
+    </section>
+
+    <section id="studyBar" class="study-bar" hidden aria-label="Study mode">
+      <div class="study-head">
+        <strong id="studyTitle"></strong>
+        <p id="studyNote" class="study-note" hidden></p>
+      </div>
+      <div id="studyMoves" class="study-moves" role="listbox" aria-label="Move list"></div>
+      <div class="study-controls">
+        <button id="studyFirstBtn" type="button" aria-label="Start">
+          <span class="btn-icon" aria-hidden="true">⏮</span>
+          <span class="btn-label" data-text="studyStartChip">Start</span>
+        </button>
+        <button id="studyPrevBtn" type="button" aria-label="Previous">
+          <span class="btn-icon" aria-hidden="true">◀</span>
+          <span class="btn-label" data-text="studyPrev">Prev</span>
+        </button>
+        <button id="studyPlayBtn" type="button" aria-pressed="false" aria-label="Play">
+          <span class="btn-icon" aria-hidden="true">▶</span>
+          <span class="btn-label" id="studyPlayLabel" data-text="studyPlay">Play</span>
+        </button>
+        <button id="studyNextBtn" type="button" aria-label="Next">
+          <span class="btn-icon" aria-hidden="true">▶|</span>
+          <span class="btn-label" data-text="studyNext">Next</span>
+        </button>
+        <button id="studyEvalBtn" type="button" aria-pressed="false">
+          <span class="btn-icon" aria-hidden="true">◎</span>
+          <span class="btn-label" data-text="evaluate">Evaluate</span>
+        </button>
+      </div>
+      <div class="study-pills">
+        <button id="studyGuessBtn" type="button" class="pill-btn" aria-pressed="false" data-text="studyGuessMode">Guess move</button>
+        <button id="studyTakeoverBtn" type="button" class="pill-btn" data-text="studyTakeover">Play from here</button>
+        <button id="studyShareBtn" type="button" class="pill-btn" data-text="studyShare">Share</button>
+        <button id="studyListBtn" type="button" class="pill-btn" data-text="studyLibrary">Library</button>
+        <button id="studyExitBtn" type="button" class="pill-btn" data-text="studyExit">Exit</button>
+      </div>
+      <p id="studyStatus" class="inline-status" role="status"></p>
+    </section>
+  </main>
+
+  <!-- Help Dialog -->
+  <dialog id="helpDialog" aria-labelledby="guide">
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" type="submit" class="icon-close" aria-label="Close">×</button>
+    </form>
+    <h3 data-text="rulesTitle">Rules &amp; Scoring</h3>
+    <p data-text="rulesDesc1"></p>
+    <p data-text="rulesDesc2"></p>
+    <p data-text="evalExplain"></p>
+    <div class="prefs-box">
+      <div class="katago-cache-box">
+        <strong data-text="katagoCacheTitle">KataGo Engine &amp; Cache</strong>
+        <span id="katagoCacheStatus" class="muted" dir="ltr">WebGPU / IndexedDB</span>
+        <div class="katago-cache-btns">
+          <button id="katagoClearCacheBtn" type="button" class="small-btn" data-text="katagoClearCache">Clear cached weights</button>
+          <label class="small-btn" style="cursor:pointer">
+            <span data-text="katagoLoadLocal">Load local .fp16.bin</span>
+            <input id="katagoLocalFileInput" type="file" accept=".bin" hidden>
+          </label>
+        </div>
+      </div>
+    </div>
+    <div class="prefs-box">
+      <label class="toggle-row">
+        <span data-text="touchConfirmLabel">Confirm move on touch (19×19)</span>
+        <input id="touchConfirmToggle" type="checkbox" checked>
+      </label>
+    </div>
+    <!-- web:install -->
+    <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
+    <p data-text="browserUpdates"></p>
+    <span id="updateStatus" role="status"></span>
+    <a id="offline" href="./offline.html" download="go-19x19-master.html">
+      <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
+    </a>
+    <p data-text="downloadHelp"></p>
+    <details id="versions">
+      <summary data-text="pastTitle">Version history</summary>
+      <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
+      <p data-text="pastHint"></p>
+      <p id="versionNotice" role="status" hidden></p>
+      <ul id="pastVersions"></ul>
+      <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
+    </details>
+    <h3>iPhone / iPad</h3>
+    <p data-text="installApple"></p>
+    <h3>Android</h3>
+    <p data-text="installAndroid"></p>
+    <!-- /web:install -->
+    <footer>
+      <p data-text="author"></p>
+      <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
+    </footer>
+  </dialog>
+
+  <!-- New Game Dialog -->
+  <dialog id="newGameDialog" aria-labelledby="newGameDialogTitle">
+    <form method="dialog" class="dialog-head">
+      <h2 id="newGameDialogTitle" data-text="newGameShort">New game</h2>
+      <button type="submit" class="icon-close" aria-label="Close">×</button>
+    </form>
+    <div class="newgame-opts">
+      <div class="seg-row">
+        <span data-text="ruleLabel">Rules</span>
+        <div class="seg-group">
+          <button id="optRuleChinese" type="button" class="seg-btn" aria-pressed="true" data-rule="chinese" data-text="ruleChinese">Chinese</button>
+          <button id="optRuleJapanese" type="button" class="seg-btn" aria-pressed="false" data-rule="japanese" data-text="ruleJapanese">Japanese</button>
+        </div>
+      </div>
+      <div class="seg-row">
+        <span data-text="komiLabel">Komi</span>
+        <div class="seg-group">
+          <button id="optKomi0" type="button" class="seg-btn" aria-pressed="false" data-komi="0">0</button>
+          <button id="optKomi05" type="button" class="seg-btn" aria-pressed="false" data-komi="0.5">0.5</button>
+          <button id="optKomi55" type="button" class="seg-btn" aria-pressed="false" data-komi="5.5">5.5</button>
+          <button id="optKomi65" type="button" class="seg-btn" aria-pressed="false" data-komi="6.5">6.5</button>
+          <button id="optKomi75" type="button" class="seg-btn" aria-pressed="true" data-komi="7.5">7.5</button>
+        </div>
+      </div>
+      <div class="seg-row">
+        <label for="optHandicapSelect" data-text="handicapLabel">Handicap</label>
+        <select id="optHandicapSelect">
+          <option value="0" data-text="handicapNone">Even</option>
+          <option value="2">2</option>
+          <option value="3">3</option>
+          <option value="4">4</option>
+          <option value="5">5</option>
+          <option value="6">6</option>
+          <option value="7">7</option>
+          <option value="8">8</option>
+          <option value="9">9</option>
+        </select>
+      </div>
+      <div id="newGameSideRow" class="seg-row">
+        <span data-text="playAsLabel">Play as</span>
+        <div class="seg-group">
+          <button id="optSideBlack" type="button" class="seg-btn" aria-pressed="true" data-text="black">Black</button>
+          <button id="optSideWhite" type="button" class="seg-btn" aria-pressed="false" data-text="white">White</button>
+        </div>
+      </div>
+      <button id="newGameBtn" type="button" class="primary-btn full-btn" data-text="newGameShort">New game</button>
+    </div>
+  </dialog>
+
+  <!-- Modes Menu Dialog -->
+  <dialog id="modesDialog" aria-labelledby="modesDialogTitle">
+    <form method="dialog" class="dialog-head">
+      <h2 id="modesDialogTitle" data-text="modesMenu">Modes</h2>
+      <button type="submit" class="icon-close" aria-label="Close">×</button>
+    </form>
+    <div class="menu-stack">
+      <button id="soloAiBtn" type="button" class="menu-item">
+        <strong data-text="soloAiMode">Single-player vs AI</strong>
+        <span data-text="soloAiDesc">Play against the 6-level 19×19 Go engine</span>
+      </button>
+      <button id="pvpModeBtn" type="button" class="menu-item">
+        <strong data-text="pvpMode">Two-player match</strong>
+        <span data-text="pvpDesc">Online P2P room with QR code (up to 8 spectators) or same-device 2P</span>
+      </button>
+      <button id="studyLibraryBtn" type="button" class="menu-item">
+        <strong data-text="studyMode">Classic games &amp; tsumego</strong>
+        <span data-text="studyDesc">Replay 19×19 master games, openings, life-and-death tsumego &amp; tesuji</span>
+      </button>
+      <button id="endgameBtn" type="button" class="menu-item">
+        <strong data-text="endgameMode">Endgame / Tsumego setup</strong>
+        <span data-text="endgameDesc">Place stones freely, set turn &amp; komi, share via QR, or play from here</span>
+      </button>
+      <button id="ioModeBtn" type="button" class="menu-item">
+        <strong data-text="ioTitle">Save / load SGF &amp; notation</strong>
+        <span data-text="ioDesc">Export SGF/text or paste SGF, coordinates, board code, or share URL</span>
+      </button>
+      <button id="notationModeBtn" type="button" class="menu-item">
+        <strong data-text="shareTitle">Share &amp; notation</strong>
+        <span data-text="shareDesc">Share board image, QR code, position link, or copy SGF notation</span>
+      </button>
+      <button id="resignMenuBtn" type="button" class="menu-item danger-menu-item">
+        <strong data-text="resignBtn">Resign</strong>
+      </button>
+    </div>
+  </dialog>
+
+  <!-- Study Library Dialog -->
+  <dialog id="studyDialog" aria-labelledby="studyDialogTitle">
+    <form method="dialog" class="dialog-head">
+      <h2 id="studyDialogTitle" data-text="studyMode">Classic games &amp; tsumego</h2>
+      <button type="submit" class="icon-close" aria-label="Close">×</button>
+    </form>
+    <input id="studySearch" type="search" class="study-search" autocomplete="off" spellcheck="false">
+    <div id="studyCats" class="study-cats" role="tablist"></div>
+    <div id="studyList" class="study-list"></div>
+  </dialog>
+
+  <!-- Save / Load SGF & Notation Dialog -->
+  <dialog id="ioDialog" aria-labelledby="ioDialogTitle">
+    <form method="dialog" class="dialog-head">
+      <h2 id="ioDialogTitle" data-text="ioTitle">Save / load SGF &amp; notation</h2>
+      <button type="submit" class="icon-close" aria-label="Close">×</button>
+    </form>
+    <div class="export-grid">
+      <button id="ioCopySgfBtn" type="button" class="export-card">
+        <strong data-text="copySgf">Copy SGF</strong>
+        <span data-text="copySgfDesc">Standard Smart Game Format</span>
+      </button>
+      <button id="ioCopyMovesBtn" type="button" class="export-card">
+        <strong data-text="copyNotation">Copy text notation</strong>
+        <span data-text="copyNotationDesc">Readable coordinate list</span>
+      </button>
+      <button id="ioDownloadSgfBtn" type="button" class="export-card">
+        <strong data-text="ioDownloadSgf">Download .sgf</strong>
+        <span data-text="ioDownloadSgfDesc">Standard SGF file</span>
+      </button>
+      <button id="ioDownloadTxtBtn" type="button" class="export-card">
+        <strong data-text="ioDownloadTxt">Download .txt</strong>
+        <span data-text="ioDownloadTxtDesc">Plain text notation</span>
+      </button>
+    </div>
+    <div class="io-import-section">
+      <h3 data-text="ioImportTitle">Import SGF / notation / position</h3>
+      <p class="muted" data-text="ioImportHint">Paste SGF (;GM[1]SZ[19]...), coordinates (Q16 D4 PASS), board code, or share URL.</p>
+      <textarea id="ioImportInput" class="io-textarea" rows="4" spellcheck="false" dir="ltr"></textarea>
+      <button id="ioImportBtn" type="button" class="primary-btn full-btn" data-text="ioImportBtn">Load SGF / board</button>
+    </div>
+  </dialog>
+
+  <!-- Share & Notation Dialog -->
+  <dialog id="shareDialog" aria-labelledby="shareDialogTitle">
+    <form method="dialog" class="dialog-head">
+      <h2 id="shareDialogTitle" data-text="shareTitle">Share &amp; notation</h2>
+      <button type="submit" class="icon-close" aria-label="Close">×</button>
+    </form>
+    <div id="shareRoomBox" class="export-pair-card" hidden>
+      <div class="export-pair-btns">
+        <button id="shareRoomLinkBtn" type="button" data-text="pvpCopyLink">Copy room / spectate link</button>
+        <button id="shareRoomQrBtn" type="button" data-text="showQr">QR Code</button>
+      </div>
+      <span id="shareRoomDesc" class="export-pair-desc"></span>
+    </div>
+    <div class="export-grid">
+      <button id="shareBoardBtn" type="button" class="export-card export-card-wide">
+        <strong data-text="shareBoard">Share board image + link</strong>
+        <span data-text="shareBoardDesc">Export crisp PNG board with position link</span>
+      </button>
+      <button id="showQrBtn" type="button" class="export-card">
+        <strong data-text="showQr">QR Code</strong>
+        <span data-text="showQrDesc">Scan to open this exact board</span>
+      </button>
+      <button id="copyShareUrlBtn" type="button" class="export-card">
+        <strong data-text="copyPositionUrl">Copy position link</strong>
+        <span data-text="copyPositionUrlDesc">Opens at this exact move</span>
+      </button>
+      <button id="copyNotationBtn" type="button" class="export-card export-card-wide">
+        <strong data-text="copySgf">Copy SGF</strong>
+        <span data-text="copySgfDesc">Standard Smart Game Format (SZ[19], KM, moves)</span>
+      </button>
+    </div>
+  </dialog>
+
+  <!-- QR Code Popup Dialog -->
+  <dialog id="qrDialog" aria-labelledby="qrDialogTitle">
+    <form method="dialog" class="dialog-head">
+      <h2 id="qrDialogTitle" data-text="showQr">QR Code</h2>
+      <button type="submit" class="icon-close" aria-label="Close">×</button>
+    </form>
+    <div class="qr-panel">
+      <div id="qrBox" class="qr-box"></div>
+      <p id="qrCaption" class="muted" data-text="qrCaption">Scan to open this board on another phone or tablet.</p>
+    </div>
+  </dialog>
+
+  <!-- Two-Player Match Dialog (Online P2P + Local 2P) -->
+  <dialog id="pvpDialog" aria-labelledby="pvpDialogTitle">
+    <form method="dialog" class="dialog-head">
+      <h2 id="pvpDialogTitle" data-text="pvpMode">Two-player match</h2>
+      <button id="pvpCloseBtn" type="submit" class="icon-close" aria-label="Close">×</button>
+    </form>
+    <div id="pvpLobbyView" class="menu-stack">
+      <div class="pvp-tabs" role="tablist">
+        <button id="pvpTabCreate" type="button" class="seg-btn" aria-pressed="true" data-text="pvpCreate">Create Room</button>
+        <button id="pvpTabJoin" type="button" class="seg-btn" aria-pressed="false" data-text="pvpJoin">Join / Watch</button>
+        <button id="pvpTabLocal" type="button" class="seg-btn" aria-pressed="false" data-text="modeLocal">Local 2P</button>
+      </div>
+      <div id="pvpPaneCreate" class="pvp-section">
+        <div class="pvp-row">
+          <label for="pvpRuleSelect" data-text="ruleLabel">Rules</label>
+          <select id="pvpRuleSelect">
+            <option value="chinese" data-text="ruleChinese" selected>Chinese</option>
+            <option value="japanese" data-text="ruleJapanese">Japanese</option>
+          </select>
+        </div>
+        <div class="pvp-row">
+          <label for="pvpKomiSelect" data-text="komiLabel">Komi</label>
+          <select id="pvpKomiSelect">
+            <option value="0">0</option>
+            <option value="0.5">0.5</option>
+            <option value="5.5">5.5</option>
+            <option value="6.5">6.5</option>
+            <option value="7.5" selected>7.5</option>
+          </select>
+        </div>
+        <div class="pvp-row">
+          <label for="pvpAssistSelect" data-text="assistRule">Computer assist</label>
+          <select id="pvpAssistSelect">
+            <option value="off" data-text="assistOff">Off</option>
+            <option value="both" data-text="assistBoth">Both sides</option>
+            <option value="black" data-text="assistBlack">Black only</option>
+            <option value="white" data-text="assistWhite">White only</option>
+          </select>
+        </div>
+        <button id="pvpCreateBtn" type="button" class="primary-btn full-btn" data-text="pvpCreate">Create Room</button>
+      </div>
+      <div id="pvpPaneJoin" class="pvp-section" hidden>
+        <div class="pvp-join-row">
+          <input id="pvpCodeInput" type="text" inputmode="numeric" maxlength="6" placeholder="1234" dir="ltr">
+          <button id="pvpJoinBtn" type="button" class="primary-btn" data-text="pvpJoin">Join / Watch</button>
+        </div>
+      </div>
+      <div id="pvpPaneLocal" class="pvp-section" hidden>
+        <div class="pvp-row">
+          <label for="pvpLocalRuleSelect" data-text="ruleLabel">Rules</label>
+          <select id="pvpLocalRuleSelect">
+            <option value="chinese" data-text="ruleChinese" selected>Chinese</option>
+            <option value="japanese" data-text="ruleJapanese">Japanese</option>
+          </select>
+        </div>
+        <div class="pvp-row">
+          <label for="pvpLocalKomiSelect" data-text="komiLabel">Komi</label>
+          <select id="pvpLocalKomiSelect">
+            <option value="0">0</option>
+            <option value="0.5">0.5</option>
+            <option value="5.5">5.5</option>
+            <option value="6.5">6.5</option>
+            <option value="7.5" selected>7.5</option>
+          </select>
+        </div>
+        <div class="pvp-row">
+          <label for="pvpLocalAssistSelect" data-text="assistRule">Computer assist</label>
+          <select id="pvpLocalAssistSelect">
+            <option value="off" data-text="assistOff">Off</option>
+            <option value="both" data-text="assistBoth">Both sides</option>
+            <option value="black" data-text="assistBlack">Black only</option>
+            <option value="white" data-text="assistWhite">White only</option>
+          </select>
+        </div>
+        <button id="pvpStartLocalBtn" type="button" class="primary-btn full-btn" data-text="pvpStartLocal">Start same-device match</button>
+      </div>
+    </div>
+    <div id="pvpActiveView" class="pvp-section" hidden>
+      <div class="pvp-code-box">
+        <span data-text="pvpRoomCode">Room Code</span>
+        <strong id="pvpCodeDisplay" dir="ltr">----</strong>
+      </div>
+      <div id="pvpQrBox" class="qr-box"></div>
+      <div class="pvp-status-line" id="pvpModalStatus"></div>
+      <div id="pvpMidAssistRow" class="pvp-row">
+        <label for="pvpMidAssistSelect" data-text="assistRule">Computer assist</label>
+        <select id="pvpMidAssistSelect">
+          <option value="off" data-text="assistOff">Off</option>
+          <option value="both" data-text="assistBoth">Both sides</option>
+          <option value="black" data-text="assistBlack">Black only</option>
+          <option value="white" data-text="assistWhite">White only</option>
+        </select>
+      </div>
+      <div class="pvp-btn-row">
+        <button id="pvpCopyBtn" type="button" class="full-btn" data-text="pvpCopyLink">Copy room / spectate link</button>
+        <button id="pvpLeaveBtn" type="button" class="danger-btn full-btn" data-text="pvpDisconnect">Leave Room</button>
+      </div>
+    </div>
+    <p id="pvpErrorText" class="pvp-error" role="alert" hidden></p>
+  </dialog>
+
+  <div id="appToast" class="app-toast" popover="manual" role="status" aria-live="polite"></div>
+</body>
+</html>

@@ -1,0 +1,14 @@
+KataGo Neural Network Weights Notice
+====================================
+
+Full Grandmaster Model (WebGPU, sharded in vendor/katago/b20c256/):
+  g170-b20c256x2-s5303129600-d1228401921 (KataGo v8, 20-block 256-channel ResNet, 44.80 MB FP16)
+Lightweight CPU / Offline Fallback Model (vendor/katago/kata1-b6c96.fp16.bin):
+  kata1-b6c96-s175395328-d26788732 (KataGo v8, 6-block 96-channel ResNet, 1.96 MB FP16)
+
+Source: KataGo Distributed Training (https://katagotraining.org/)
+Upstream Engine & Architecture: David J. Wu (lightvector/KataGo)
+License: MIT License (see https://github.com/lightvector/KataGo/blob/master/LICENSE)
+
+Weights were losslessly converted from official KataGo v8 checkpoints into FP16 with
+pre-folded BatchNorm parameters for pure-static WebGPU & offline browser inference.
