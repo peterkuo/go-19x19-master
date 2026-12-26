@@ -339,18 +339,43 @@ const GoAI = (() => {
       });
     }
 
-    const buildCandidates = () => root.children
-      .map(c => ({
-        idx: c.move,
-        r: c.move === PASS ? -1 : Math.floor(c.move / SIZE),
-        c: c.move === PASS ? -1 : c.move % SIZE,
-        pass: c.move === PASS,
-        visits: c.visits,
-        prior: c.prior,
-        winRate: c.visits > 0 ? (c.valueSum / c.visits) : rootOut.winRate,
-        scoreDiff: c.visits > 0 ? Math.round((c.scoreSum / c.visits) * 10) / 10 : rootOut.scoreLead
-      }))
-      .sort((a, b) => b.visits - a.visits || b.prior - a.prior || a.idx - b.idx);
+    const buildCandidates = () => {
+      // Find best visited winRate so unvisited children (visits === 0) use FPU and never appear higher than #1
+      let bestVisitedWr = -1;
+      for (let i = 0; i < root.children.length; i++) {
+        const ch = root.children[i];
+        if (ch.visits > 0) {
+          const wr = ch.valueSum / ch.visits;
+          if (wr > bestVisitedWr) bestVisitedWr = wr;
+        }
+      }
+      const unvisitedCap = bestVisitedWr >= 0
+        ? Math.max(0.01, Math.min(rootOut.winRate, bestVisitedWr) - 0.012)
+        : rootOut.winRate;
+
+      return root.children
+        .map(c => {
+          const visited = c.visits > 0;
+          const wr = visited
+            ? (c.valueSum / c.visits)
+            : Math.max(0.01, unvisitedCap - (1 - Math.min(1, c.prior * 3)) * 0.015);
+          const sd = visited
+            ? Math.round((c.scoreSum / c.visits) * 10) / 10
+            : Math.round((rootOut.scoreLead - (bestVisitedWr >= 0 ? 0.3 : 0)) * 10) / 10;
+          return {
+            idx: c.move,
+            r: c.move === PASS ? -1 : Math.floor(c.move / SIZE),
+            c: c.move === PASS ? -1 : c.move % SIZE,
+            pass: c.move === PASS,
+            visits: c.visits,
+            prior: c.prior,
+            winRate: wr,
+            scoreDiff: sd
+          };
+        })
+        // Sort by winRate descending so index 0 (darkest green) is ALWAYS highest displayed winRate!
+        .sort((a, b) => b.winRate - a.winRate || b.visits - a.visits || b.prior - a.prior || a.idx - b.idx);
+    };
 
     // Immediately report root neural-net top moves so Evaluate badges appear without waiting!
     if (onProgress && numEvals > 1) {
@@ -523,6 +548,39 @@ const GoAI = (() => {
     return ownershipToDeadStones(state, out);
   }
 
+  // Single-move KataGo lookahead for arbitrary cursor/hover intersection (brilliant-move check!)
+  async function evaluateSingleMoveAsync(state, idx, opts) {
+    if (state.status !== 'playing' || idx < 0 || idx >= CELLS) return null;
+    if (E.getIllegalReason(state, idx) !== null) return null;
+    const o = opts || {};
+    const oppLevel = o.opponentLevel || 6;
+    const sim = E.cloneState(state);
+    const res = E.applyMoveIdx(sim, idx);
+    if (!res.ok) return null;
+    try {
+      await ensureModelLoaded();
+      if (o.shouldCancel && o.shouldCancel()) return null;
+      const out = await Net.evaluateAsync(E, sim);
+      if (o.shouldCancel && o.shouldCancel()) return null;
+      // out is from the opponent's perspective (next player to move), so flip!
+      const rawWinRate = 1 - out.winRate;
+      const scoreDiff = Math.round((-out.scoreLead) * 10) / 10;
+      return {
+        idx,
+        r: Math.floor(idx / SIZE),
+        c: idx % SIZE,
+        pass: false,
+        rawWinRate,
+        winRate: Lite.adjustWinRateForOpponent(rawWinRate, oppLevel),
+        scoreDiff
+      };
+    } catch {
+      return typeof Lite.evaluateSingleMove === 'function'
+        ? Lite.evaluateSingleMove(state, idx, opts)
+        : null;
+    }
+  }
+
   return {
     setProgressListener,
     ensureModelLoaded,
@@ -533,6 +591,7 @@ const GoAI = (() => {
     chooseMoveAsync,
     evaluateMoves: Lite.evaluateMoves,
     evaluateMovesAsync,
+    evaluateSingleMoveAsync,
     estimateTerritory,
     estimateTerritoryAsync,
     estimateDeadStones,

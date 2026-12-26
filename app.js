@@ -181,6 +181,9 @@
   let evalOn = false;
   let evalLoading = false;
   let evalResults = [];
+  let hoverEvalResult = null;
+  let hoverEvalTimer = null;
+  let hoverEvalSeq = 0;
   let aiThinking = false;
   let aiTimer = null;
 
@@ -559,7 +562,40 @@
     }, 24);
   }
 
+  function cancelHoverEval() {
+    hoverEvalSeq++;
+    if (hoverEvalTimer) { clearTimeout(hoverEvalTimer); hoverEvalTimer = null; }
+    hoverEvalResult = null;
+  }
+
+  function scheduleHoverEval(idx) {
+    cancelHoverEval();
+    if (!evalOn || state.status !== 'playing' || aiThinking || !canUseEval()) return;
+    if (mode === 'setup' || (mode === 'ai' && state.turn !== humanColor)) return;
+    if (idx < 0 || state.board[idx] !== E.EMPTY) return;
+    if (evalResults.some(e => e.idx === idx)) return;
+    if (E.getIllegalReason(state, idx) !== null) return;
+    const seq = ++hoverEvalSeq;
+    const snap = E.cloneState(state);
+    const oppLv = mode === 'ai' ? aiLevel : 6;
+    hoverEvalTimer = setTimeout(() => {
+      hoverEvalTimer = null;
+      if (seq !== hoverEvalSeq || !evalOn || state.status !== 'playing' || aiThinking) return;
+      if (typeof AI.evaluateSingleMoveAsync !== 'function') return;
+      AI.evaluateSingleMoveAsync(snap, idx, {
+        opponentLevel: oppLv,
+        shouldCancel: () => seq !== hoverEvalSeq || !evalOn || state.status !== 'playing' || aiThinking
+      }).then(res => {
+        if (seq !== hoverEvalSeq || !res) return;
+        hoverEvalResult = res;
+        updateStatus();
+        renderBoard();
+      }).catch(() => {});
+    }, 180);
+  }
+
   function renderAll() {
+    cancelHoverEval();
     cancelEval();
     evalResults = [];
     const willEval = evalOn && state.status === 'playing' && !aiThinking && canUseEval() && !(mode === 'ai' && state.turn !== humanColor);
@@ -806,6 +842,29 @@
         txt.textContent = pct;
       }
     }
+
+    // Cursor / Hover arbitrary move evaluation badge (brilliant-move check)
+    if (evalOn && hoverEvalResult && state.status === 'playing' &&
+        (hoverEvalResult.idx === hoverIdx || hoverEvalResult.idx === pendingTouchIdx) &&
+        !evalResults.some(e => e.idx === hoverEvalResult.idx)) {
+      const hv = hoverEvalResult;
+      const hx = PAD + hv.c * STEP;
+      const hy = PAD + hv.r * STEP;
+      const beatsTop = evalResults.length > 0 && hv.winRate > evalResults[0].winRate;
+      svgEl('circle', {
+        cx: hx, cy: hy, r: beatsTop ? 13 : 11.5,
+        fill: beatsTop ? 'rgba(184,115,20,0.96)' : 'rgba(166,110,24,0.88)',
+        stroke: beatsTop ? '#ffe680' : '#f7f5ee',
+        'stroke-width': beatsTop ? 2.2 : 1.4,
+        'pointer-events': 'none'
+      }, svg);
+      const htxt = svgEl('text', {
+        x: hx, y: hy + 3, 'text-anchor': 'middle',
+        'font-size': beatsTop ? 8.4 : 7.6, 'font-weight': 700, fill: '#fffdf7',
+        'pointer-events': 'none'
+      }, svg);
+      htxt.textContent = Math.round(hv.winRate * 100) + '%';
+    }
   }
 
   function svgPointToIdx(clientX, clientY) {
@@ -1047,6 +1106,12 @@
     // Eval summary in statusMeta
     if (evalOn && evalLoading && state.status === 'playing') {
       el.statusMeta.textContent = '…';
+    } else if (evalOn && hoverEvalResult && state.status === 'playing' &&
+               (hoverEvalResult.idx === hoverIdx || hoverEvalResult.idx === pendingTouchIdx)) {
+      const hv = hoverEvalResult;
+      const pct = Math.round(hv.winRate * 100);
+      const lead = hv.scoreDiff >= 0 ? `+${hv.scoreDiff}` : String(hv.scoreDiff);
+      el.statusMeta.textContent = `${E.formatCoord(hv.idx)} · ${pct}% (${lead})`;
     } else if (evalOn && evalResults.length > 0 && state.status === 'playing') {
       const best = evalResults[0];
       const pct = Math.round(best.winRate * 100);
@@ -1573,6 +1638,7 @@
     }
     if (ev.pointerType === 'mouse' && idx !== hoverIdx) {
       hoverIdx = idx;
+      scheduleHoverEval(idx);
       renderBoard();
     }
   });
@@ -1583,6 +1649,7 @@
     if (pendingTouchIdx >= 0 && state.board[pendingTouchIdx] === E.EMPTY) {
       el.touchConfirmCoord.textContent = E.formatCoord(pendingTouchIdx);
       el.touchConfirmBar.hidden = false;
+      scheduleHoverEval(pendingTouchIdx);
       renderBoard();
     } else {
       clearTouchPending();
@@ -1592,6 +1659,8 @@
   el.boardSvg.addEventListener('pointerleave', () => {
     if (hoverIdx !== -1) {
       hoverIdx = -1;
+      cancelHoverEval();
+      updateStatus();
       renderBoard();
     }
   });
