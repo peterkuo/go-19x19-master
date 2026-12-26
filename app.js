@@ -76,6 +76,7 @@
     setupStartBtn: $('setupStartBtn'),
     studyBar: $('studyBar'),
     studyTitle: $('studyTitle'),
+    studyMeta: $('studyMeta'),
     studyNote: $('studyNote'),
     studyMoves: $('studyMoves'),
     studyFirstBtn: $('studyFirstBtn'),
@@ -85,11 +86,13 @@
     studyNextBtn: $('studyNextBtn'),
     studyEvalBtn: $('studyEvalBtn'),
     studyGuessBtn: $('studyGuessBtn'),
+    studyHintBtn: $('studyHintBtn'),
     studyTakeoverBtn: $('studyTakeoverBtn'),
     studyShareBtn: $('studyShareBtn'),
     studyListBtn: $('studyListBtn'),
     studyExitBtn: $('studyExitBtn'),
     studyStatus: $('studyStatus'),
+    studyGuessStats: $('studyGuessStats'),
     helpDialog: $('helpDialog'),
     newGameDialog: $('newGameDialog'),
     newGameBtn: $('newGameBtn'),
@@ -166,7 +169,7 @@
   // App State
   let langPref = 'auto';
   let lang = 'en';
-  let aiLevel = 3;
+  let aiLevel = 2;
   let defaultRule = E.DEFAULT_RULE;
   let defaultKomi = E.DEFAULT_KOMI;
   let touchConfirmOn = true;
@@ -197,6 +200,14 @@
   let studyIndex = 0;
   let studyPlayTimer = null;
   let studyGuessMode = false;
+  let evalPausedByGuess = false;
+  let studyHintStage = 0; // 0 = none, 1 = region/line, 2 = exact point
+  let studyGuessPlies = 0;
+  let studyGuessPureHits = 0;
+  let studyHintCount = 0;
+  let studyPlyRecorded = false;
+  let studyPlyHadWrong = false;
+  let studyPlyUsedHint = false;
   let studyReturnSnapshot = null;
   let studyCategory = 'all';
 
@@ -430,6 +441,7 @@
   // Evaluation eligibility
   function canUseEval() {
     if (mode === 'spectate' || mode === 'setup') return false;
+    if (mode === 'study' && studyGuessMode) return false;
     if (mode === 'local' || mode === 'online') {
       if (assistRule === 'off') return false;
       if (assistRule === 'both') return true;
@@ -437,6 +449,68 @@
       if (assistRule === 'white') return state.turn === E.WHITE && (mode === 'local' || pvpMyColor === E.WHITE);
     }
     return true;
+  }
+
+  function resetStudyPlyGuessState() {
+    studyHintStage = 0;
+    studyPlyRecorded = false;
+    studyPlyHadWrong = false;
+    studyPlyUsedHint = false;
+  }
+
+  function resetStudyGuessSession() {
+    studyGuessPlies = 0;
+    studyGuessPureHits = 0;
+    studyHintCount = 0;
+    resetStudyPlyGuessState();
+  }
+
+  function suspendEvalForGuess() {
+    if (evalOn) {
+      evalPausedByGuess = true;
+      evalOn = false;
+    }
+    cancelHoverEval();
+    cancelEval();
+    evalResults = [];
+    hoverEvalResult = null;
+  }
+
+  function exitGuessMode(restoreEval = true) {
+    studyGuessMode = false;
+    if (el.studyGuessBtn) el.studyGuessBtn.setAttribute('aria-pressed', 'false');
+    resetStudyPlyGuessState();
+    if (restoreEval && evalPausedByGuess) {
+      evalPausedByGuess = false;
+      evalOn = true;
+    }
+  }
+
+  function getBoardSectorBounds(idx) {
+    const r = Math.floor(idx / E.SIZE);
+    const c = idx % E.SIZE;
+    const sr = r <= 6 ? 0 : r >= 12 ? 2 : 1;
+    const sc = c <= 6 ? 0 : c >= 12 ? 2 : 1;
+    return {
+      r, c, sr, sc,
+      r0: sr === 0 ? 0 : sr === 1 ? 6 : 12,
+      r1: sr === 0 ? 6 : sr === 1 ? 12 : 18,
+      c0: sc === 0 ? 0 : sc === 1 ? 6 : 12,
+      c1: sc === 0 ? 6 : sc === 1 ? 12 : 18
+    };
+  }
+
+  function describeBoardRegion(idx) {
+    if (idx === E.PASS || idx < 0) return { region: t('passMove'), line: t('passMove') };
+    const { r, c, sr, sc } = getBoardSectorBounds(idx);
+    const keys = [
+      ['regionTL', 'regionT', 'regionTR'],
+      ['regionL', 'regionC', 'regionR'],
+      ['regionBL', 'regionB', 'regionBR']
+    ];
+    const lineDist = Math.min(r, E.SIZE - 1 - r, c, E.SIZE - 1 - c) + 1;
+    const lineKey = lineDist <= 2 ? 'lineEdge' : lineDist <= 4 ? 'line34' : 'lineCenter';
+    return { region: t(keys[sr][sc]), line: t(lineKey) };
   }
 
   function evalBudgetMs() {
@@ -659,7 +733,7 @@
     }, 40);
   }
 
-  // SVG Board Rendering (9x9 Go board with coordinates, star points, stones, last move, Ko, territory, eval badges)
+  // SVG Board Rendering (19x19 Go board with coordinates, star points, stones, last move, Ko, territory, eval badges)
   const SVG_NS = 'http://www.w3.org/2000/svg';
   const VIEW = 600;
   const PAD = 30;
@@ -870,6 +944,43 @@
       }, svg);
       htxt.textContent = Math.round(hv.winRate * 100) + '%';
     }
+
+    // Two-stage Study Guess Hint overlay (Stage 1: sector region, Stage 2: exact intersection)
+    if (mode === 'study' && studyGuessMode && studyIndex < studyMoves.length && studyHintStage > 0) {
+      const targetIdx = studyMoves[studyIndex];
+      if (targetIdx >= 0) {
+        if (studyHintStage === 1) {
+          const b = getBoardSectorBounds(targetIdx);
+          const x0 = PAD + b.c0 * STEP - STEP * 0.45;
+          const y0 = PAD + b.r0 * STEP - STEP * 0.45;
+          const w = (b.c1 - b.c0) * STEP + STEP * 0.9;
+          const h = (b.r1 - b.r0) * STEP + STEP * 0.9;
+          svgEl('rect', {
+            x: x0, y: y0, width: w, height: h, rx: 8,
+            fill: 'rgba(56, 87, 74, 0.14)',
+            stroke: '#38574a',
+            'stroke-width': 2.2,
+            'stroke-dasharray': '6 4',
+            'pointer-events': 'none'
+          }, svg);
+        } else if (studyHintStage >= 2) {
+          const tx = PAD + (targetIdx % E.SIZE) * STEP;
+          const ty = PAD + Math.floor(targetIdx / E.SIZE) * STEP;
+          svgEl('circle', {
+            cx: tx, cy: ty, r: 13.5,
+            fill: 'rgba(217, 119, 6, 0.24)',
+            stroke: '#d97706',
+            'stroke-width': 2.6,
+            'pointer-events': 'none'
+          }, svg);
+          svgEl('circle', {
+            cx: tx, cy: ty, r: 4.5,
+            fill: '#d97706',
+            'pointer-events': 'none'
+          }, svg);
+        }
+      }
+    }
   }
 
   function svgPointToIdx(clientX, clientY) {
@@ -963,12 +1074,19 @@
     if (mode === 'study') {
       if (!studyGuessMode || !studyItem) return;
       if (studyIndex >= studyMoves.length) return;
+      if (!studyPlyRecorded) {
+        studyPlyRecorded = true;
+        studyGuessPlies++;
+      }
       const expected = studyMoves[studyIndex];
       if (idx === expected) {
+        if (!studyPlyHadWrong && !studyPlyUsedHint) studyGuessPureHits++;
         el.studyStatus.textContent = t('studyGuessRight');
         stepStudy(studyIndex + 1);
       } else {
+        studyPlyHadWrong = true;
         el.studyStatus.textContent = t('studyGuessWrong');
+        renderStudyBar();
       }
       return;
     }
@@ -1125,7 +1243,7 @@
     } else if (mode === 'online' && pvpSpectatorCount > 0) {
       el.statusMeta.textContent = t('pvpSpectators', { n: pvpSpectatorCount });
     } else {
-      el.statusMeta.textContent = `#${state.history.length}`;
+      el.statusMeta.textContent = t('moveCount', { n: state.history.length });
     }
 
     // Scoring banner
@@ -1158,7 +1276,10 @@
     el.evalBtn.setAttribute('aria-pressed', String(evalOn && canUseEval()));
     el.evalBtn.setAttribute('aria-busy', String(evalLoading));
     el.evalBtn.classList.toggle('is-loading', evalLoading);
-    el.studyEvalBtn.setAttribute('aria-pressed', String(evalOn));
+    el.studyEvalBtn.disabled = studyGuessMode;
+    el.studyEvalBtn.setAttribute('aria-pressed', String(evalOn && canUseEval()));
+    el.studyEvalBtn.setAttribute('aria-busy', String(evalLoading && mode === 'study'));
+    el.studyEvalBtn.classList.toggle('is-loading', evalLoading && mode === 'study');
   }
 
   function renderMoveLog() {
@@ -1215,6 +1336,8 @@
   function enterSetupMode() {
     cancelAI();
     stopStudyAutoPlay();
+    exitGuessMode(true);
+    resetStudyGuessSession();
     setupBackupState = E.cloneState(state);
     mode = 'setup';
     state = E.createState({ board: state.board, turn: state.turn, komi: state.komi, ruleset: state.ruleset });
@@ -1290,10 +1413,11 @@
     cancelAI();
     stopStudyAutoPlay();
     leavePvpQuietly();
+    exitGuessMode(true);
+    resetStudyGuessSession();
     studyItem = item;
     studyMoves = item.moves.map(c => E.parseCoord(c));
     studyIndex = 0;
-    studyGuessMode = false;
     studyReturnSnapshot = null;
     mode = 'study';
     state = Classics.buildInitialState(item, E);
@@ -1310,16 +1434,38 @@
       E.applyMoveIdx(state, studyMoves[i]);
     }
     studyIndex = clamped;
+    resetStudyPlyGuessState();
     renderAll();
   }
 
   function renderStudyBar() {
     if (!studyItem) return;
     el.studyTitle.textContent = studyItem.title[lang] || studyItem.title.en;
+    if (el.studyMeta) {
+      el.studyMeta.textContent = t('studyMoveProgress', { n: studyIndex, total: studyMoves.length });
+    }
     const note = studyItem.note[lang] || studyItem.note.en;
     const hideSpoiler = studyGuessMode && studyIndex < studyMoves.length;
     el.studyNote.textContent = note;
     el.studyNote.hidden = !note || hideSpoiler;
+    if (el.studyHintBtn) {
+      el.studyHintBtn.hidden = !studyGuessMode;
+      el.studyHintBtn.disabled = !studyGuessMode || studyIndex >= studyMoves.length;
+    }
+    if (el.studyGuessStats) {
+      if (studyGuessMode && (studyGuessPlies > 0 || studyHintCount > 0)) {
+        const pct = studyGuessPlies > 0 ? Math.round((studyGuessPureHits / studyGuessPlies) * 100) : 0;
+        el.studyGuessStats.textContent = t('studyGuessStats', {
+          hits: studyGuessPureHits,
+          total: studyGuessPlies,
+          pct,
+          hints: studyHintCount
+        });
+        el.studyGuessStats.hidden = false;
+      } else {
+        el.studyGuessStats.hidden = true;
+      }
+    }
 
     el.studyMoves.replaceChildren();
     const startBtn = document.createElement('button');
@@ -1329,13 +1475,22 @@
     startBtn.onclick = () => { stopStudyAutoPlay(); stepStudy(0); };
     el.studyMoves.appendChild(startBtn);
 
+    let activeChip = startBtn;
     for (let i = 0; i < studyMoves.length; i++) {
       const chip = document.createElement('button');
       chip.type = 'button';
-      chip.className = 'move-chip' + (studyIndex === i + 1 ? ' active' : '');
-      chip.textContent = `${i + 1}.${E.formatCoord(studyMoves[i])}`;
+      const isActive = studyIndex === i + 1;
+      chip.className = 'move-chip' + (isActive ? ' active' : '');
+      const masked = hideSpoiler && i >= studyIndex;
+      chip.textContent = masked ? `${i + 1}.?` : `${i + 1}.${E.formatCoord(studyMoves[i])}`;
+      chip.disabled = masked;
       chip.onclick = () => { stopStudyAutoPlay(); stepStudy(i + 1); };
       el.studyMoves.appendChild(chip);
+      if (isActive) activeChip = chip;
+    }
+    if (activeChip && el.studyMoves.scrollWidth > el.studyMoves.clientWidth) {
+      const offset = activeChip.offsetLeft - el.studyMoves.clientWidth / 2 + activeChip.offsetWidth / 2;
+      el.studyMoves.scrollLeft = Math.max(0, offset);
     }
     el.studyFirstBtn.disabled = studyIndex === 0;
     el.studyPrevBtn.disabled = studyIndex === 0;
@@ -1371,6 +1526,8 @@
     leavePvpQuietly();
     cancelAI();
     stopStudyAutoPlay();
+    exitGuessMode(true);
+    resetStudyGuessSession();
     pvpRoomCode = roomCode;
     pvpMyColor = role === 'host' ? E.BLACK : E.WHITE;
     assistRule = initAssist || 'off';
@@ -1691,7 +1848,7 @@
   });
 
   el.levelSelect.addEventListener('change', () => {
-    aiLevel = Number(el.levelSelect.value) || 3;
+    aiLevel = Number(el.levelSelect.value) || 2;
     persistPrefs();
     renderAll();
   });
@@ -1889,6 +2046,8 @@
     cancelAI();
     stopStudyAutoPlay();
     leavePvpQuietly();
+    exitGuessMode(true);
+    resetStudyGuessSession();
     defaultRule = selectedNewRule;
     defaultKomi = selectedNewKomi;
     const handicap = Number(el.optHandicapSelect.value) || 0;
@@ -1911,6 +2070,8 @@
     el.modesDialog.close();
     leavePvpQuietly();
     stopStudyAutoPlay();
+    exitGuessMode(true);
+    resetStudyGuessSession();
     mode = 'ai';
     renderAll();
     if (state.status === 'playing' && state.turn !== humanColor) triggerAI();
@@ -2002,15 +2163,57 @@
       }, 900);
     }
   });
-  el.studyEvalBtn.addEventListener('click', () => { evalOn = !evalOn; renderAll(); });
+  el.studyEvalBtn.addEventListener('click', () => {
+    if (studyGuessMode) return;
+    evalOn = !evalOn;
+    renderAll();
+  });
   el.studyGuessBtn.addEventListener('click', () => {
     studyGuessMode = !studyGuessMode;
     el.studyGuessBtn.setAttribute('aria-pressed', String(studyGuessMode));
-    el.studyStatus.textContent = '';
-    renderStudyBar();
+    if (studyGuessMode) {
+      stopStudyAutoPlay();
+      resetStudyGuessSession();
+      suspendEvalForGuess();
+      el.studyStatus.textContent = '';
+    } else {
+      resetStudyPlyGuessState();
+      el.studyStatus.textContent = '';
+      if (evalPausedByGuess) {
+        evalPausedByGuess = false;
+        evalOn = true;
+      }
+    }
+    renderAll();
   });
+  if (el.studyHintBtn) {
+    el.studyHintBtn.addEventListener('click', () => {
+      if (!studyGuessMode || !studyItem || studyIndex >= studyMoves.length) return;
+      const expected = studyMoves[studyIndex];
+      if (!studyPlyRecorded) {
+        studyPlyRecorded = true;
+        studyGuessPlies++;
+      }
+      studyPlyUsedHint = true;
+      if (studyHintStage === 0) {
+        studyHintStage = 1;
+        studyHintCount++;
+        const { region, line } = describeBoardRegion(expected);
+        el.studyStatus.textContent = t('studyHintStage1', { region, line });
+      } else if (studyHintStage === 1) {
+        studyHintStage = 2;
+        studyHintCount++;
+        el.studyStatus.textContent = t('studyHintStage2', { coord: E.formatCoord(expected) });
+      } else {
+        el.studyStatus.textContent = t('studyHintStage2', { coord: E.formatCoord(expected) });
+      }
+      renderStudyBar();
+      renderBoard();
+    });
+  }
   el.studyTakeoverBtn.addEventListener('click', () => {
     stopStudyAutoPlay();
+    exitGuessMode(true);
     studyReturnSnapshot = { item: studyItem, moves: studyMoves.slice(), index: studyIndex };
     humanColor = state.turn;
     mode = 'ai';
@@ -2023,6 +2226,8 @@
   el.studyListBtn.addEventListener('click', openStudyLibrary);
   el.studyExitBtn.addEventListener('click', () => {
     stopStudyAutoPlay();
+    exitGuessMode(true);
+    resetStudyGuessSession();
     studyItem = null;
     mode = 'ai';
     state = E.createState({ ruleset: defaultRule, komi: defaultKomi });
@@ -2043,6 +2248,8 @@
     cancelAI();
     stopStudyAutoPlay();
     leavePvpQuietly();
+    exitGuessMode(true);
+    resetStudyGuessSession();
     state = parsed.state;
     mode = 'ai';
     humanColor = state.turn;
@@ -2105,6 +2312,8 @@
     leavePvpQuietly();
     cancelAI();
     stopStudyAutoPlay();
+    exitGuessMode(true);
+    resetStudyGuessSession();
     assistRule = el.pvpLocalAssistSelect.value;
     el.localAssistSelect.value = assistRule;
     mode = 'local';
@@ -2174,8 +2383,8 @@
   const urlLang = matchLanguage(urlParams.get('lang'));
   if (urlLang) langPref = urlLang;
 
-  const rawLevel = (savedPrefs && Number.isFinite(Number(savedPrefs.level))) ? Number(savedPrefs.level) : Number(safeGet(LEVEL_KEY, '3'));
-  aiLevel = Math.max(1, Math.min(6, rawLevel || 3));
+  const rawLevel = (savedPrefs && Number.isFinite(Number(savedPrefs.level))) ? Number(savedPrefs.level) : Number(safeGet(LEVEL_KEY, '2'));
+  aiLevel = Math.max(1, Math.min(6, rawLevel || 2));
   const rawRule = (savedPrefs && typeof savedPrefs.rule === 'string') ? savedPrefs.rule : safeGet(RULE_KEY, E.DEFAULT_RULE);
   defaultRule = rawRule === 'japanese' ? 'japanese' : 'chinese';
   touchConfirmOn = (savedPrefs && typeof savedPrefs.touchConfirm === 'boolean') ? savedPrefs.touchConfirm : (safeGet(TOUCH_CONFIRM_KEY, '1') !== '0');

@@ -168,7 +168,10 @@
 
     <section id="studyBar" class="study-bar" hidden aria-label="Study mode">
       <div class="study-head">
-        <strong id="studyTitle"></strong>
+        <div class="study-title-row">
+          <strong id="studyTitle"></strong>
+          <span id="studyMeta" class="study-meta" dir="ltr"></span>
+        </div>
         <p id="studyNote" class="study-note" hidden></p>
       </div>
       <div id="studyMoves" class="study-moves" role="listbox" aria-label="Move list"></div>
@@ -196,12 +199,14 @@
       </div>
       <div class="study-pills">
         <button id="studyGuessBtn" type="button" class="pill-btn" aria-pressed="false" data-text="studyGuessMode">Guess move</button>
+        <button id="studyHintBtn" type="button" class="pill-btn" hidden><span aria-hidden="true">💡</span> <span data-text="studyHint">Hint</span></button>
         <button id="studyTakeoverBtn" type="button" class="pill-btn" data-text="studyTakeover">Play from here</button>
         <button id="studyShareBtn" type="button" class="pill-btn" data-text="studyShare">Share</button>
         <button id="studyListBtn" type="button" class="pill-btn" data-text="studyLibrary">Library</button>
         <button id="studyExitBtn" type="button" class="pill-btn" data-text="studyExit">Exit</button>
       </div>
       <p id="studyStatus" class="inline-status" role="status"></p>
+      <p id="studyGuessStats" class="study-guess-stats" hidden></p>
     </section>
 
     <div id="moveLog" class="move-log" aria-label="Move history"></div>

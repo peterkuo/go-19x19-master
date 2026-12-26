@@ -90,6 +90,21 @@ async function runBrowserSmoke() {
       const dialogOpen = await page.evaluate(() => Boolean(document.querySelector('#shareDialog')?.open && document.querySelector('#nativeShareBtn')));
       if (!dialogOpen) failures.push(`[${vp.name}] shareDialog or nativeShareBtn failed`);
       await page.keyboard.press('Escape');
+      if (vp.name === 'desktop') {
+        const lv = await page.evaluate(() => document.querySelector('#levelSelect')?.value);
+        if (lv !== '2') failures.push(`[${vp.name}] default level expected 2, got ${lv}`);
+        await page.click('#studyLibraryBtn');
+        await page.click('#studyList .menu-item');
+        await page.click('#studyEvalBtn');
+        await page.click('#studyGuessBtn');
+        const guessOk = await page.evaluate(() => {
+          const evBtn = document.querySelector('#studyEvalBtn');
+          const hintBtn = document.querySelector('#studyHintBtn');
+          return Boolean(evBtn?.disabled && evBtn.getAttribute('aria-pressed') === 'false' && hintBtn && !hintBtn.hidden);
+        });
+        if (!guessOk) failures.push(`[${vp.name}] studyGuessBtn anti-spoiler / hint button check failed`);
+        await page.click('#studyExitBtn');
+      }
       await page.close();
     }
   } finally {
