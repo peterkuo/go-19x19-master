@@ -29,7 +29,8 @@ const KataGoNet = (() => {
 
   let weights = null;
   let activeArch = null;
-  let gpuState = null; // { device, pipelines, buffers, weightsGpu }
+  let gpuState = null; // { device, pipelines, weightsGpu }
+  let gpuQueueChain = Promise.resolve();
 
   const bufSpatial = new Float32Array(22 * CELLS);
   const bufGlobal = new Float32Array(19);
@@ -170,6 +171,8 @@ const KataGoNet = (() => {
     }
   `;
 
+  // 4x output-channel unrolled 3x3 conv: loads each input pixel once into a register and
+  // reuses it across 4 output channels (cuts input global memory reads & branch overhead by 4x!).
   const WGSL_CONV3X3 = `
     struct Params { inC: u32, outC: u32, addMode: u32, pad: u32 };
     @group(0) @binding(0) var<uniform> p: Params;
@@ -178,31 +181,59 @@ const KataGoNet = (() => {
     @group(0) @binding(3) var<storage, read_write> out: array<f32>;
     @compute @workgroup_size(64)
     fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
+      let outGroups = p.outC >> 2u;
+      let total = outGroups * 361u;
       let idx = gid.x;
-      let total = p.outC * 361u;
       if (idx >= total) { return; }
-      let oc = idx / 361u;
-      let cell = idx - oc * 361u;
+      let og = idx / 361u;
+      let cell = idx - og * 361u;
+      let oc0 = og << 2u;
       let r = i32(cell / 19u);
       let c = i32(cell % 19u);
-      var sum: f32 = 0.0;
-      let wOc = oc * p.inC * 9u;
+      var s0: f32 = 0.0;
+      var s1: f32 = 0.0;
+      var s2: f32 = 0.0;
+      var s3: f32 = 0.0;
+      let stride = p.inC * 9u;
+      let w0Base = oc0 * stride;
+      let w1Base = w0Base + stride;
+      let w2Base = w1Base + stride;
+      let w3Base = w2Base + stride;
       for (var ic: u32 = 0u; ic < p.inC; ic = ic + 1u) {
         let iBase = ic * 361u;
-        let wk = wOc + ic * 9u;
+        let icOff = ic * 9u;
         for (var ky: i32 = -1; ky <= 1; ky = ky + 1) {
           let rr = r + ky;
           if (rr < 0 || rr >= 19) { continue; }
           let rowOff = iBase + u32(rr) * 19u;
-          let kyOff = wk + u32(ky + 1) * 3u;
+          let kyOff = icOff + u32(ky + 1) * 3u;
           for (var kx: i32 = -1; kx <= 1; kx = kx + 1) {
             let cc = c + kx;
             if (cc < 0 || cc >= 19) { continue; }
-            sum = sum + w[kyOff + u32(kx + 1)] * inp[rowOff + u32(cc)];
+            let v = inp[rowOff + u32(cc)];
+            let kOff = kyOff + u32(kx + 1);
+            s0 = fma(w[w0Base + kOff], v, s0);
+            s1 = fma(w[w1Base + kOff], v, s1);
+            s2 = fma(w[w2Base + kOff], v, s2);
+            s3 = fma(w[w3Base + kOff], v, s3);
           }
         }
       }
-      if (p.addMode == 1u) { out[idx] = out[idx] + sum; } else { out[idx] = sum; }
+      let o0 = oc0 * 361u + cell;
+      let o1 = o0 + 361u;
+      let o2 = o1 + 361u;
+      let o3 = o2 + 361u;
+      if (p.addMode == 1u) {
+        out[o0] = out[o0] + s0;
+        out[o1] = out[o1] + s1;
+        out[o2] = out[o2] + s2;
+        out[o3] = out[o3] + s3;
+      } else {
+        out[o0] = s0;
+        out[o1] = s1;
+        out[o2] = s2;
+        out[o3] = s3;
+      }
     }
   `;
 
@@ -323,7 +354,79 @@ const KataGoNet = (() => {
     });
     allBuffers.push(readback);
 
-    gpuState.weightsGpu = { gpuBlocks, trunkBuf, aBuf, bBuf, cBuf, cBuf2, gBuf, gBuf2, readback, allBuffers };
+    // Pre-bake ALL uniform buffers & BindGroups ONCE (zero per-eval GPU object allocation!)
+    const ops = [];
+    const mkUni = (a, b, c, d) => {
+      const ub = dev.createBuffer({ size: 16, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+      dev.queue.writeBuffer(ub, 0, new Uint32Array([a, b, c, d]));
+      allBuffers.push(ub);
+      return ub;
+    };
+    const addBn = (inpB, mulB, addB, outB, ch) => {
+      ops.push({
+        pipeline: gpuState.pipeBnRelu,
+        bindGroup: dev.createBindGroup({
+          layout: gpuState.pipeBnRelu.getBindGroupLayout(0),
+          entries: [
+            { binding: 0, resource: { buffer: mkUni(ch, CELLS, 0, 0) } },
+            { binding: 1, resource: { buffer: inpB } },
+            { binding: 2, resource: { buffer: mulB } },
+            { binding: 3, resource: { buffer: addB } },
+            { binding: 4, resource: { buffer: outB } }
+          ]
+        }),
+        wg: Math.ceil((ch * CELLS) / 64)
+      });
+    };
+    const addConv = (inpB, wB, outB, inC, outC, addMode) => {
+      ops.push({
+        pipeline: gpuState.pipeConv3x3,
+        bindGroup: dev.createBindGroup({
+          layout: gpuState.pipeConv3x3.getBindGroupLayout(0),
+          entries: [
+            { binding: 0, resource: { buffer: mkUni(inC, outC, addMode ? 1 : 0, 0) } },
+            { binding: 1, resource: { buffer: inpB } },
+            { binding: 2, resource: { buffer: wB } },
+            { binding: 3, resource: { buffer: outB } }
+          ]
+        }),
+        wg: Math.ceil(((outC >> 2) * CELLS) / 64)
+      });
+    };
+    const addGpool = (gB, w1rB, cB) => {
+      ops.push({
+        pipeline: gpuState.pipeGpool,
+        bindGroup: dev.createBindGroup({
+          layout: gpuState.pipeGpool.getBindGroupLayout(0),
+          entries: [
+            { binding: 0, resource: { buffer: mkUni(gpC, regC, 0, 0) } },
+            { binding: 1, resource: { buffer: gB } },
+            { binding: 2, resource: { buffer: w1rB } },
+            { binding: 3, resource: { buffer: cB } }
+          ]
+        }),
+        wg: Math.ceil(regC / 64)
+      });
+    };
+
+    for (const blk of gpuBlocks) {
+      if (blk.type === 'ordinary') {
+        addBn(trunkBuf, blk.n1Mul, blk.n1Add, aBuf, C);
+        addConv(aBuf, blk.w1, bBuf, C, C, false);
+        addBn(bBuf, blk.n2Mul, blk.n2Add, aBuf, C);
+        addConv(aBuf, blk.w2, trunkBuf, C, C, true);
+      } else {
+        addBn(trunkBuf, blk.n1Mul, blk.n1Add, aBuf, C);
+        addConv(aBuf, blk.w1a, cBuf, C, regC, false);
+        addConv(aBuf, blk.w1b, gBuf, C, gpC, false);
+        addBn(gBuf, blk.n1bMul, blk.n1bAdd, gBuf2, gpC);
+        addGpool(gBuf2, blk.w1r, cBuf);
+        addBn(cBuf, blk.n2Mul, blk.n2Add, cBuf2, regC);
+        addConv(cBuf2, blk.w2, trunkBuf, regC, C, true);
+      }
+    }
+
+    gpuState.weightsGpu = { ops, trunkBuf, readback, allBuffers };
   }
 
   // --- CPU Tensor Ops ---
@@ -620,116 +723,60 @@ const KataGoNet = (() => {
     return finishHeads();
   }
 
-  // Asynchronous WebGPU-accelerated evaluation (runs all 20 residual blocks on GPU!)
-  async function evaluateAsync(E, state) {
-    if (!gpuState || !gpuState.weightsGpu) return evaluate(E, state);
-    const dev = gpuState.device;
-    const g = gpuState.weightsGpu;
-    const C = activeArch.trunkC;
-    const regC = activeArch.regC;
-    const gpC = activeArch.gpoolC;
-
-    // Input conv5x5 (sparse) on CPU -> upload trunk to GPU
-    encodeFeatures(E, state);
-    conv5x5(bufSpatial, scratch.trunk, 22, C, weights.conv1);
-    matmul(bufGlobal, scratch.pool, 19, C, weights.ginputw, null);
-    for (let c = 0; c < C; c++) {
-      const gVal = scratch.pool[c];
-      const base = c * CELLS;
-      for (let i = 0; i < CELLS; i++) scratch.trunk[base + i] += gVal;
-    }
-    dev.queue.writeBuffer(g.trunkBuf, 0, scratch.trunk);
-
-    const enc = dev.createCommandEncoder();
-    const tmpUniforms = [];
-    const mkUni = (a, b, c, d) => {
-      const ub = dev.createBuffer({ size: 16, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
-      dev.queue.writeBuffer(ub, 0, new Uint32Array([a, b, c, d]));
-      tmpUniforms.push(ub);
-      return ub;
-    };
-
-    const runBn = (inpB, mulB, addB, outB, ch) => {
-      const pass = enc.beginComputePass();
-      pass.setPipeline(gpuState.pipeBnRelu);
-      pass.setBindGroup(0, dev.createBindGroup({
-        layout: gpuState.pipeBnRelu.getBindGroupLayout(0),
-        entries: [
-          { binding: 0, resource: { buffer: mkUni(ch, CELLS, 0, 0) } },
-          { binding: 1, resource: { buffer: inpB } },
-          { binding: 2, resource: { buffer: mulB } },
-          { binding: 3, resource: { buffer: addB } },
-          { binding: 4, resource: { buffer: outB } }
-        ]
-      }));
-      pass.dispatchWorkgroups(Math.ceil((ch * CELLS) / 64));
-      pass.end();
-    };
-
-    const runConv = (inpB, wB, outB, inC, outC, addMode) => {
-      const pass = enc.beginComputePass();
-      pass.setPipeline(gpuState.pipeConv3x3);
-      pass.setBindGroup(0, dev.createBindGroup({
-        layout: gpuState.pipeConv3x3.getBindGroupLayout(0),
-        entries: [
-          { binding: 0, resource: { buffer: mkUni(inC, outC, addMode ? 1 : 0, 0) } },
-          { binding: 1, resource: { buffer: inpB } },
-          { binding: 2, resource: { buffer: wB } },
-          { binding: 3, resource: { buffer: outB } }
-        ]
-      }));
-      pass.dispatchWorkgroups(Math.ceil((outC * CELLS) / 64));
-      pass.end();
-    };
-
-    const runGpool = (gB, w1rB, cB) => {
-      const pass = enc.beginComputePass();
-      pass.setPipeline(gpuState.pipeGpool);
-      pass.setBindGroup(0, dev.createBindGroup({
-        layout: gpuState.pipeGpool.getBindGroupLayout(0),
-        entries: [
-          { binding: 0, resource: { buffer: mkUni(gpC, regC, 0, 0) } },
-          { binding: 1, resource: { buffer: gB } },
-          { binding: 2, resource: { buffer: w1rB } },
-          { binding: 3, resource: { buffer: cB } }
-        ]
-      }));
-      pass.dispatchWorkgroups(Math.ceil(regC / 64));
-      pass.end();
-    };
-
-    try {
-      for (const blk of g.gpuBlocks) {
-        if (blk.type === 'ordinary') {
-          runBn(g.trunkBuf, blk.n1Mul, blk.n1Add, g.aBuf, C);
-          runConv(g.aBuf, blk.w1, g.bBuf, C, C, false);
-          runBn(g.bBuf, blk.n2Mul, blk.n2Add, g.aBuf, C);
-          runConv(g.aBuf, blk.w2, g.trunkBuf, C, C, true);
-        } else {
-          runBn(g.trunkBuf, blk.n1Mul, blk.n1Add, g.aBuf, C);
-          runConv(g.aBuf, blk.w1a, g.cBuf, C, regC, false);
-          runConv(g.aBuf, blk.w1b, g.gBuf, C, gpC, false);
-          runBn(g.gBuf, blk.n1bMul, blk.n1bAdd, g.gBuf2, gpC);
-          runGpool(g.gBuf2, blk.w1r, g.cBuf);
-          runBn(g.cBuf, blk.n2Mul, blk.n2Add, g.cBuf2, regC);
-          runConv(g.cBuf2, blk.w2, g.trunkBuf, regC, C, true);
+  // Asynchronous WebGPU-accelerated evaluation serialized through a GPU queue mutex
+  // so concurrent full-eval & hover-eval calls never collide on readback.mapAsync()!
+  function evaluateAsync(E, state) {
+    const run = async () => {
+      if (!gpuState || !gpuState.weightsGpu) {
+        if (activeArch && activeArch.trunkC > 128) {
+          throw new Error('WebGPU required for large model ' + activeArch.id);
         }
+        return evaluate(E, state);
       }
+      const dev = gpuState.device;
+      const g = gpuState.weightsGpu;
+      const C = activeArch.trunkC;
 
-      enc.copyBufferToBuffer(g.trunkBuf, 0, g.readback, 0, C * CELLS * 4);
-      dev.queue.submit([enc.finish()]);
-      await g.readback.mapAsync(GPUMapMode.READ);
-      scratch.trunk.set(new Float32Array(g.readback.getMappedRange()));
-      g.readback.unmap();
-      for (const ub of tmpUniforms) ub.destroy();
+      encodeFeatures(E, state);
+      conv5x5(bufSpatial, scratch.trunk, 22, C, weights.conv1);
+      matmul(bufGlobal, scratch.pool, 19, C, weights.ginputw, null);
+      for (let c = 0; c < C; c++) {
+        const gVal = scratch.pool[c];
+        const base = c * CELLS;
+        for (let i = 0; i < CELLS; i++) scratch.trunk[base + i] += gVal;
+      }
+      dev.queue.writeBuffer(g.trunkBuf, 0, scratch.trunk);
 
-      return finishHeads();
-    } catch (err) {
-      for (const ub of tmpUniforms) { try { ub.destroy(); } catch {} }
-      console.warn('WebGPU inference failed, falling back to CPU:', err);
-      destroyGpuWeights();
-      return evaluate(E, state);
-    }
+      try {
+        const enc = dev.createCommandEncoder();
+        const pass = enc.beginComputePass();
+        for (let i = 0; i < g.ops.length; i++) {
+          const op = g.ops[i];
+          pass.setPipeline(op.pipeline);
+          pass.setBindGroup(0, op.bindGroup);
+          pass.dispatchWorkgroups(op.wg);
+        }
+        pass.end();
+        enc.copyBufferToBuffer(g.trunkBuf, 0, g.readback, 0, C * CELLS * 4);
+        dev.queue.submit([enc.finish()]);
+        await g.readback.mapAsync(GPUMapMode.READ);
+        scratch.trunk.set(new Float32Array(g.readback.getMappedRange()));
+        g.readback.unmap();
+        return finishHeads();
+      } catch (err) {
+        try { g.readback.unmap(); } catch {}
+        console.warn('WebGPU inference error:', err);
+        if (activeArch && activeArch.trunkC > 128) {
+          destroyGpuWeights();
+          throw err;
+        }
+        destroyGpuWeights();
+        return evaluate(E, state);
+      }
+    };
+    const next = gpuQueueChain.then(run, run);
+    gpuQueueChain = next.then(() => {}, () => {});
+    return next;
   }
 
   return {

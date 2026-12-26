@@ -570,7 +570,7 @@
 
   function scheduleHoverEval(idx) {
     cancelHoverEval();
-    if (!evalOn || state.status !== 'playing' || aiThinking || !canUseEval()) return;
+    if (!evalOn || evalLoading || state.status !== 'playing' || aiThinking || !canUseEval()) return;
     if (mode === 'setup' || (mode === 'ai' && state.turn !== humanColor)) return;
     if (idx < 0 || state.board[idx] !== E.EMPTY) return;
     if (evalResults.some(e => e.idx === idx)) return;

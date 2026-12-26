@@ -233,8 +233,9 @@ const GoAI = (() => {
             emitProgress({ phase: 'loading-cache', modelId: 'b20c256', pct: 95 });
             Net.loadFromArrayBuffer(cached.buffer, cached.arch);
             const gpuOk = await Net.initWebGPU();
+            if (!gpuOk) throw new Error('WebGPU required for b20c256');
             activeModelId = 'b20c256';
-            activeBackend = gpuOk ? 'webgpu' : 'cpu';
+            activeBackend = 'webgpu';
             emitProgress({ phase: 'ready', modelId: activeModelId, backend: activeBackend, pct: 100 });
             return true;
           }
@@ -257,8 +258,9 @@ const GoAI = (() => {
           await idbSet('b20c256', { arch, buffer: full.buffer, sha256: manifest.sha256, savedAt: Date.now() });
           Net.loadFromArrayBuffer(full.buffer, arch);
           const gpuOk = await Net.initWebGPU();
+          if (!gpuOk) throw new Error('WebGPU required for b20c256');
           activeModelId = 'b20c256';
-          activeBackend = gpuOk ? 'webgpu' : 'cpu';
+          activeBackend = 'webgpu';
           emitProgress({ phase: 'ready', modelId: activeModelId, backend: activeBackend, pct: 100 });
           return true;
         } catch (err) {
