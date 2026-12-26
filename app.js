@@ -29,7 +29,6 @@
     turnDot: $('turnDot'),
     statusText: $('statusText'),
     capturesInfo: $('capturesInfo'),
-    territoryBtn: $('territoryBtn'),
     resumeAiBtn: $('resumeAiBtn'),
     backToStudyBtn: $('backToStudyBtn'),
     localAssistSelect: $('localAssistSelect'),
@@ -106,7 +105,6 @@
     studyLibraryBtn: $('studyLibraryBtn'),
     endgameBtn: $('endgameBtn'),
     ioModeBtn: $('ioModeBtn'),
-    notationModeBtn: $('notationModeBtn'),
     resignMenuBtn: $('resignMenuBtn'),
     studyDialog: $('studyDialog'),
     studySearch: $('studySearch'),
@@ -171,7 +169,6 @@
   let aiLevel = 3;
   let defaultRule = E.DEFAULT_RULE;
   let defaultKomi = E.DEFAULT_KOMI;
-  let territoryOn = false;
   let touchConfirmOn = true;
   let pendingTouchIdx = -1;
   let touchDragging = false;
@@ -182,6 +179,7 @@
   let state = E.createState({ ruleset: defaultRule, komi: defaultKomi });
   let hoverIdx = -1;
   let evalOn = false;
+  let evalLoading = false;
   let evalResults = [];
   let aiThinking = false;
   let aiTimer = null;
@@ -457,11 +455,16 @@
   function refreshCacheStatus() {
     if (!katagoCacheStatus || typeof AI.getCacheInfo !== 'function') return;
     AI.getCacheInfo().then(info => {
-      const fullMb = (info.cachedFullBytes / 1048576).toFixed(1);
-      const lightMb = (info.cachedLightBytes / 1048576).toFixed(1);
-      const hw = info.hasWebGPU ? 'WebGPU' : 'CPU';
-      const active = info.activeModelId ? (info.activeModelId + ' · ' + info.activeBackend.toUpperCase()) : hw;
-      katagoCacheStatus.textContent = active + ' | Cache: b20=' + fullMb + 'MB, b6=' + lightMb + 'MB';
+      const totalMb = ((info.cachedFullBytes + info.cachedLightBytes) / 1048576).toFixed(1);
+      const hw = info.activeModelId
+        ? (info.activeBackend === 'webgpu' ? 'WebGPU' : 'CPU')
+        : (info.hasWebGPU ? 'WebGPU' : 'CPU');
+      if (info.activeModelId) {
+        const tier = info.activeModelId === 'b20c256' ? t('katagoTierFull') : t('katagoTierLite');
+        katagoCacheStatus.textContent = t('katagoStatusReady', { tier, hw, mb: totalMb });
+      } else {
+        katagoCacheStatus.textContent = t('katagoStatusIdle', { hw, mb: totalMb });
+      }
     }).catch(() => {});
   }
 
@@ -479,6 +482,8 @@
         katagoStatusText.textContent = 'KataGo ' + info.modelId + ' (' + info.backend.toUpperCase() + ')';
         setTimeout(() => { katagoBar.hidden = true; }, 1600);
         refreshCacheStatus();
+      } else if (info.phase === 'error') {
+        katagoBar.hidden = true;
       }
     });
   }
@@ -503,18 +508,28 @@
     evalSeq++;
     const seq = evalSeq;
     evalResults = [];
+    evalLoading = false;
     if (!(evalOn && state.status === 'playing' && !aiThinking && canUseEval())) return;
+    evalLoading = true;
     const snap = E.cloneState(state);
     const oppLevel = mode === 'ai' ? aiLevel : 6;
     const budget = evalBudgetMs();
     AI.evaluateMovesAsync(snap, 5, { timeMs: budget, opponentLevel: oppLevel })
       .then(res => {
         if (seq !== evalSeq || !evalOn || state.status !== 'playing') return;
+        evalLoading = false;
         evalResults = res || [];
         updateStatus();
         renderBoard();
       })
-      .catch(() => {});
+      .catch(() => {
+        if (seq !== evalSeq) return;
+        evalLoading = false;
+        evalOn = false;
+        showToast(t('katagoLoadFailed'), el.evalBtn);
+        updateStatus();
+        renderBoard();
+      });
   }
 
   function renderAll() {
@@ -548,14 +563,24 @@
         if (move) {
           const res = E.applyMoveIdx(state, move.idx);
           if (res.ok && res.scoring) {
-            const dead = AI.estimateDeadStones(state);
-            E.setDeadStonesMask(state, dead);
+            if (typeof AI.estimateDeadStonesAsync === 'function') {
+              const scoringSnap = E.cloneState(state);
+              AI.estimateDeadStonesAsync(scoringSnap).then(dead => {
+                if (state.status !== 'scoring') return;
+                E.setDeadStonesMask(state, dead);
+                renderAll();
+              }).catch(() => {});
+            } else {
+              const dead = AI.estimateDeadStones(state);
+              E.setDeadStonesMask(state, dead);
+            }
           }
         }
         renderAll();
       }).catch(() => {
         if (seq !== aiSeq) return;
         aiThinking = false;
+        if (aiLevel >= 6) showToast(t('katagoLoadFailed'));
         renderAll();
       });
     }, 40);
@@ -598,8 +623,8 @@
       svgEl('circle', { cx: PAD + sc * STEP, cy: PAD + sr * STEP, r: 3.4, fill: '#49381f' }, svg);
     }
 
-    // Live Territory / Score Estimator overlay
-    if (territoryOn && state.status === 'playing' && typeof AI.estimateTerritory === 'function') {
+    // Live Territory / Score Estimator overlay (unified with Evaluate)
+    if (evalOn && state.status === 'playing' && canUseEval() && typeof AI.estimateTerritory === 'function') {
       const est = AI.estimateTerritory(state);
       for (let i = 0; i < E.CELLS; i++) {
         if (state.board[i] !== E.EMPTY) continue;
@@ -915,6 +940,19 @@
       scoreRev++;
       myScoreAgreed = false;
       peerScoreAgreed = false;
+      if (typeof AI.estimateDeadStonesAsync === 'function') {
+        const scoringSnap = E.cloneState(state);
+        AI.estimateDeadStonesAsync(scoringSnap).then(asyncDead => {
+          if (state.status !== 'scoring') return;
+          E.setDeadStonesMask(state, asyncDead);
+          if (mode === 'online' && pvpSession) {
+            scoreRev++;
+            pvpSession.send({ type: 'score_dead', rev: scoreRev, mask: Array.from(state.deadStones) });
+            broadcastSpectatorState();
+          }
+          renderAll();
+        }).catch(() => {});
+      }
     }
 
     if (mode === 'online' && pvpSession) {
@@ -948,8 +986,6 @@
     // Captures + Komi display
     const rTag = state.ruleset === 'japanese' ? 'JP' : 'CN';
     el.capturesInfo.textContent = `● ${state.captures[E.BLACK]} · ○ ${state.captures[E.WHITE]} · ${rTag} K${state.komi}`;
-    el.territoryBtn.hidden = state.status !== 'playing' || mode === 'setup';
-    el.territoryBtn.setAttribute('aria-pressed', String(territoryOn));
 
     // Turn indicator & status text
     el.turnDot.className = 'stone-dot ' + (state.turn === E.BLACK ? 'black' : 'white');
@@ -977,16 +1013,15 @@
     }
 
     // Eval summary in statusMeta
-    if (evalOn && evalResults.length > 0 && state.status === 'playing') {
+    if (evalOn && evalLoading && state.status === 'playing') {
+      el.statusMeta.textContent = '…';
+    } else if (evalOn && evalResults.length > 0 && state.status === 'playing') {
       const best = evalResults[0];
       const pct = Math.round(best.winRate * 100);
       const lead = best.scoreDiff >= 0 ? `+${best.scoreDiff}` : String(best.scoreDiff);
       el.statusMeta.textContent = `${E.formatCoord(best.idx)} · ${pct}% (${lead})`;
     } else if (mode === 'online' && pvpSpectatorCount > 0) {
       el.statusMeta.textContent = t('pvpSpectators', { n: pvpSpectatorCount });
-    } else if (territoryOn && state.status === 'playing' && typeof AI.estimateTerritory === 'function') {
-      const est = AI.estimateTerritory(state);
-      el.statusMeta.textContent = est.diff > 0 ? `B+${est.diff}` : est.diff < 0 ? `W+${-est.diff}` : '0';
     } else {
       el.statusMeta.textContent = `#${state.history.length}`;
     }
@@ -1019,6 +1054,8 @@
     el.passBtn.disabled = mode === 'spectate' || aiThinking || state.status !== 'playing' || (mode === 'ai' && state.turn !== humanColor) || (mode === 'online' && state.turn !== pvpMyColor);
     el.evalBtn.disabled = !canUseEval() || state.status !== 'playing';
     el.evalBtn.setAttribute('aria-pressed', String(evalOn && canUseEval()));
+    el.evalBtn.setAttribute('aria-busy', String(evalLoading));
+    el.evalBtn.classList.toggle('is-loading', evalLoading);
     el.studyEvalBtn.setAttribute('aria-pressed', String(evalOn));
   }
 
@@ -1178,8 +1215,9 @@
     if (!studyItem) return;
     el.studyTitle.textContent = studyItem.title[lang] || studyItem.title.en;
     const note = studyItem.note[lang] || studyItem.note.en;
+    const hideSpoiler = studyGuessMode && studyIndex < studyMoves.length;
     el.studyNote.textContent = note;
-    el.studyNote.hidden = !note;
+    el.studyNote.hidden = !note || hideSpoiler;
 
     el.studyMoves.replaceChildren();
     const startBtn = document.createElement('button');
@@ -1545,10 +1583,6 @@
     persistPrefs();
     if (!touchConfirmOn) clearTouchPending();
   });
-  el.territoryBtn.addEventListener('click', () => {
-    territoryOn = !territoryOn;
-    renderAll();
-  });
 
   el.levelSelect.addEventListener('change', () => {
     aiLevel = Number(el.levelSelect.value) || 3;
@@ -1794,10 +1828,6 @@
     el.ioImportInput.value = '';
     el.ioDialog.showModal();
   });
-  el.notationModeBtn.addEventListener('click', () => {
-    el.modesDialog.close();
-    el.quickShareBtn.click();
-  });
   el.resignMenuBtn.addEventListener('click', () => {
     el.modesDialog.close();
     if (state.status !== 'playing') return;
@@ -1871,6 +1901,7 @@
     studyGuessMode = !studyGuessMode;
     el.studyGuessBtn.setAttribute('aria-pressed', String(studyGuessMode));
     el.studyStatus.textContent = '';
+    renderStudyBar();
   });
   el.studyTakeoverBtn.addEventListener('click', () => {
     stopStudyAutoPlay();
@@ -1888,7 +1919,7 @@
     stopStudyAutoPlay();
     studyItem = null;
     mode = 'ai';
-    state = E.createState({ komi: defaultKomi });
+    state = E.createState({ ruleset: defaultRule, komi: defaultKomi });
     renderAll();
   });
 

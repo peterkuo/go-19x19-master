@@ -1251,6 +1251,174 @@ for (const [c, ov] of Object.entries(r2Overrides)) {
   if (messages[c]) Object.assign(messages[c], ov);
 }
 
+const r3Overrides = {
+  "en": {
+    "evalStrengthLabel": "Evaluation depth",
+    "katagoLoadLocal": "Import offline model file (Advanced)",
+    "katagoTierFull": "Grandmaster model",
+    "katagoTierLite": "Lite model",
+    "katagoStatusReady": "Ready: {tier} ({hw}) · Cached {mb} MB",
+    "katagoStatusIdle": "Standby ({hw}) · Cached {mb} MB",
+    "katagoLoadFailed": "Failed to download KataGo model. Check connection and retry."
+  },
+  "zh-TW": {
+    "evalStrengthLabel": "評估深度",
+    "katagoLoadLocal": "手動匯入離線模型檔（進階）",
+    "katagoTierFull": "特級大師模型",
+    "katagoTierLite": "輕量模型",
+    "katagoStatusReady": "已就緒：{tier} ({hw}) · 已快取 {mb} MB",
+    "katagoStatusIdle": "待命 ({hw}) · 已快取 {mb} MB",
+    "katagoLoadFailed": "KataGo 模型下載失敗，請檢查網路後重試。"
+  },
+  "zh-CN": {
+    "evalStrengthLabel": "评估深度",
+    "katagoLoadLocal": "手动导入离线模型文件（高级）",
+    "katagoTierFull": "特级大师模型",
+    "katagoTierLite": "轻量模型",
+    "katagoStatusReady": "已就绪：{tier} ({hw}) · 已缓存 {mb} MB",
+    "katagoStatusIdle": "待命 ({hw}) · 已缓存 {mb} MB",
+    "katagoLoadFailed": "KataGo 模型下载失败，请检查网络后重试。"
+  },
+  "ja": {
+    "evalStrengthLabel": "評価の深さ",
+    "katagoLoadLocal": "オフラインモデルを手動読込（上級）",
+    "katagoTierFull": "グランドマスターモデル",
+    "katagoTierLite": "軽量モデル",
+    "katagoStatusReady": "準備完了: {tier} ({hw}) · キャッシュ {mb} MB",
+    "katagoStatusIdle": "待機中 ({hw}) · キャッシュ {mb} MB",
+    "katagoLoadFailed": "KataGo モデルのダウンロードに失敗しました。接続を確認して再試行してください。"
+  },
+  "ko": {
+    "evalStrengthLabel": "평가 깊이",
+    "katagoLoadLocal": "오프라인 모델 파일 가져오기(고급)",
+    "katagoTierFull": "그랜드마스터 모델",
+    "katagoTierLite": "경량 모델",
+    "katagoStatusReady": "준비됨: {tier} ({hw}) · 캐시 {mb} MB",
+    "katagoStatusIdle": "대기 중 ({hw}) · 캐시 {mb} MB",
+    "katagoLoadFailed": "KataGo 모델 다운로드에 실패했습니다. 연결을 확인하고 다시 시도하세요."
+  },
+  "es": {
+    "evalStrengthLabel": "Profundidad de evaluación",
+    "katagoLoadLocal": "Importar modelo sin conexión (Avanzado)",
+    "katagoTierFull": "Modelo Gran Maestro",
+    "katagoTierLite": "Modelo ligero",
+    "katagoStatusReady": "Listo: {tier} ({hw}) · Caché {mb} MB",
+    "katagoStatusIdle": "En espera ({hw}) · Caché {mb} MB",
+    "katagoLoadFailed": "No se pudo descargar el modelo KataGo. Revisa tu conexión e inténtalo de nuevo."
+  },
+  "pt": {
+    "evalStrengthLabel": "Profundidade da avaliação",
+    "katagoLoadLocal": "Importar modelo offline (Avançado)",
+    "katagoTierFull": "Modelo Grande Mestre",
+    "katagoTierLite": "Modelo leve",
+    "katagoStatusReady": "Pronto: {tier} ({hw}) · Cache {mb} MB",
+    "katagoStatusIdle": "Em espera ({hw}) · Cache {mb} MB",
+    "katagoLoadFailed": "Falha ao baixar o modelo KataGo. Verifique a conexão e tente novamente."
+  },
+  "fr": {
+    "evalStrengthLabel": "Profondeur d'évaluation",
+    "katagoLoadLocal": "Importer un modèle hors ligne (Avancé)",
+    "katagoTierFull": "Modèle Grand Maître",
+    "katagoTierLite": "Modèle léger",
+    "katagoStatusReady": "Prêt : {tier} ({hw}) · Cache {mb} Mo",
+    "katagoStatusIdle": "En attente ({hw}) · Cache {mb} Mo",
+    "katagoLoadFailed": "Échec du téléchargement du modèle KataGo. Vérifiez votre connexion et réessayez."
+  },
+  "de": {
+    "evalStrengthLabel": "Bewertungstiefe",
+    "katagoLoadLocal": "Offline-Modell importieren (Erweitert)",
+    "katagoTierFull": "Großmeister-Modell",
+    "katagoTierLite": "Leichtes Modell",
+    "katagoStatusReady": "Bereit: {tier} ({hw}) · Cache {mb} MB",
+    "katagoStatusIdle": "Bereitschaft ({hw}) · Cache {mb} MB",
+    "katagoLoadFailed": "KataGo-Modell konnte nicht geladen werden. Verbindung prüfen und erneut versuchen."
+  },
+  "it": {
+    "evalStrengthLabel": "Profondità di valutazione",
+    "katagoLoadLocal": "Importa modello offline (Avanzato)",
+    "katagoTierFull": "Modello Gran Maestro",
+    "katagoTierLite": "Modello leggero",
+    "katagoStatusReady": "Pronto: {tier} ({hw}) · Cache {mb} MB",
+    "katagoStatusIdle": "In attesa ({hw}) · Cache {mb} MB",
+    "katagoLoadFailed": "Download del modello KataGo non riuscito. Controlla la connessione e riprova."
+  },
+  "ru": {
+    "evalStrengthLabel": "Глубина оценки",
+    "katagoLoadLocal": "Импорт офлайн-модели (Расширенно)",
+    "katagoTierFull": "Модель гроссмейстера",
+    "katagoTierLite": "Лёгкая модель",
+    "katagoStatusReady": "Готово: {tier} ({hw}) · Кэш {mb} МБ",
+    "katagoStatusIdle": "Ожидание ({hw}) · Кэш {mb} МБ",
+    "katagoLoadFailed": "Не удалось загрузить модель KataGo. Проверьте сеть и повторите попытку."
+  },
+  "tr": {
+    "evalStrengthLabel": "Değerlendirme derinliği",
+    "katagoLoadLocal": "Çevrimdışı model içe aktar (Gelişmiş)",
+    "katagoTierFull": "Büyükusta modeli",
+    "katagoTierLite": "Hafif model",
+    "katagoStatusReady": "Hazır: {tier} ({hw}) · Önbellek {mb} MB",
+    "katagoStatusIdle": "Beklemede ({hw}) · Önbellek {mb} MB",
+    "katagoLoadFailed": "KataGo modeli indirilemedi. Bağlantınızı kontrol edip tekrar deneyin."
+  },
+  "ar": {
+    "evalStrengthLabel": "عمق التقييم",
+    "katagoLoadLocal": "استيراد ملف نموذج محلي (متقدم)",
+    "katagoTierFull": "نموذج الأستاذ الكبير",
+    "katagoTierLite": "نموذج خفيف",
+    "katagoStatusReady": "جاهز: {tier} ({hw}) · مخزن {mb} MB",
+    "katagoStatusIdle": "في الانتظار ({hw}) · مخزن {mb} MB",
+    "katagoLoadFailed": "تعذر تنزيل نموذج KataGo. تحقق من الاتصال وأعد المحاولة."
+  },
+  "hi": {
+    "evalStrengthLabel": "मूल्यांकन गहराई",
+    "katagoLoadLocal": "ऑफ़लाइन मॉडल फ़ाइल आयात करें (उन्नत)",
+    "katagoTierFull": "ग्रैंडमास्टर मॉडल",
+    "katagoTierLite": "हल्का मॉडल",
+    "katagoStatusReady": "तैयार: {tier} ({hw}) · कैश {mb} MB",
+    "katagoStatusIdle": "स्टैंडबाय ({hw}) · कैश {mb} MB",
+    "katagoLoadFailed": "KataGo मॉडल डाउनलोड विफल रहा। कनेक्शन जांचें और पुनः प्रयास करें।"
+  },
+  "bn": {
+    "evalStrengthLabel": "মূল্যায়ন গভীরতা",
+    "katagoLoadLocal": "অফলাইন মডেল ফাইল আমদানি (উন্নত)",
+    "katagoTierFull": "গ্র্যান্ডমাস্টার মডেল",
+    "katagoTierLite": "হালকা মডেল",
+    "katagoStatusReady": "প্রস্তুত: {tier} ({hw}) · ক্যাশ {mb} MB",
+    "katagoStatusIdle": "অপেক্ষমাণ ({hw}) · ক্যাশ {mb} MB",
+    "katagoLoadFailed": "KataGo মডেল ডাউনলোড ব্যর্থ হয়েছে। সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।"
+  },
+  "id": {
+    "evalStrengthLabel": "Kedalaman evaluasi",
+    "katagoLoadLocal": "Impor file model luring (Lanjutan)",
+    "katagoTierFull": "Model Grandmaster",
+    "katagoTierLite": "Model ringan",
+    "katagoStatusReady": "Siap: {tier} ({hw}) · Cache {mb} MB",
+    "katagoStatusIdle": "Siaga ({hw}) · Cache {mb} MB",
+    "katagoLoadFailed": "Gagal mengunduh model KataGo. Periksa koneksi dan coba lagi."
+  },
+  "vi": {
+    "evalStrengthLabel": "Độ sâu đánh giá",
+    "katagoLoadLocal": "Nhập tệp mô hình ngoại tuyến (Nâng cao)",
+    "katagoTierFull": "Mô hình Đại kiện tướng",
+    "katagoTierLite": "Mô hình nhẹ",
+    "katagoStatusReady": "Sẵn sàng: {tier} ({hw}) · Bộ đệm {mb} MB",
+    "katagoStatusIdle": "Chờ ({hw}) · Bộ đệm {mb} MB",
+    "katagoLoadFailed": "Tải mô hình KataGo thất bại. Kiểm tra mạng và thử lại."
+  },
+  "th": {
+    "evalStrengthLabel": "ความลึกของการประเมิน",
+    "katagoLoadLocal": "นำเข้าไฟล์โมเดลออฟไลน์ (ขั้นสูง)",
+    "katagoTierFull": "โมเดลแกรนด์มาสเตอร์",
+    "katagoTierLite": "โมเดลขนาดเบา",
+    "katagoStatusReady": "พร้อมใช้งาน: {tier} ({hw}) · แคช {mb} MB",
+    "katagoStatusIdle": "พร้อมรอ ({hw}) · แคช {mb} MB",
+    "katagoLoadFailed": "ดาวน์โหลดโมเดล KataGo ไม่สำเร็จ โปรดตรวจสอบการเชื่อมต่อแล้วลองใหม่"
+  }
+};
+for (const [c, ov] of Object.entries(r3Overrides)) {
+  if (messages[c]) Object.assign(messages[c], ov);
+}
+
 const languageNames = {
   en: 'English',
   'zh-TW': '繁體中文',

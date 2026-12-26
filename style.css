@@ -313,6 +313,8 @@ select, button, input, textarea {
 .move-slot-go { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .eval-slot.is-pair { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); }
 .end-slot { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.end-slot.end-slot-main { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+#evalBtn.is-loading { opacity: 0.72; cursor: progress; }
 
 .action-bar button, .action-bar select,
 .study-controls button, .setup-actions button {
@@ -806,6 +808,20 @@ dialog::backdrop { background: rgba(25, 24, 20, 0.45); }
   justify-content: space-between;
   gap: 10px;
   font-size: 0.9rem;
+}
+.prefs-box .toggle-row + .toggle-row {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.pref-sel {
+  min-height: var(--tap-min);
+  padding: 0 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  font-size: 0.86rem;
+  font-weight: 600;
 }
 .toggle-row input { width: 20px; height: 20px; accent-color: var(--accent); }
 .other-apps { margin-top: 8px; }

@@ -55,7 +55,6 @@
         </div>
         <div class="status-right">
           <span id="capturesInfo" class="captures-pill" dir="ltr"></span>
-          <button id="territoryBtn" type="button" class="mini-pill subtle-pill" aria-pressed="false" data-text="territoryBtn">Score est.</button>
           <button id="resumeAiBtn" type="button" class="mini-pill" hidden data-text="resumeAiFromHere">▶ Let AI move</button>
           <button id="backToStudyBtn" type="button" class="mini-pill" hidden data-text="backToStudy">↩ Back to study</button>
           <select id="localAssistSelect" class="mini-sel" hidden aria-label="Computer assist">
@@ -96,8 +95,6 @@
       </div>
     </div>
 
-    <div id="moveLog" class="move-log" aria-label="Move history"></div>
-
     <section class="board-stage" aria-label="19x19 Go Board">
       <div id="boardWrap" class="board-wrap">
         <svg id="boardSvg" viewBox="0 0 600 600" role="application" aria-label="19 by 19 Go board"></svg>
@@ -131,18 +128,11 @@
           <span class="btn-label" data-text="passMove">Pass</span>
         </button>
       </div>
-      <div id="evalSlot" class="eval-slot is-pair">
+      <div id="bottomEndSlot" class="end-slot end-slot-main">
         <button id="evalBtn" type="button" aria-pressed="false">
           <span class="btn-icon" aria-hidden="true">◎</span>
           <span class="btn-label" data-text="evaluate">Evaluate</span>
         </button>
-        <select id="evalStrengthSelect" class="eval-mini-sel" aria-label="Evaluation strength">
-          <option value="fast" data-text="evalFast">Fast</option>
-          <option value="deep" data-text="evalDeep" selected>Deep</option>
-          <option value="ultra" data-text="evalUltra">Maximum</option>
-        </select>
-      </div>
-      <div id="bottomEndSlot" class="end-slot">
         <button id="newGameQuickBtn" type="button" aria-haspopup="dialog">
           <span class="btn-icon" aria-hidden="true">↺</span>
           <span class="btn-label" data-text="newGameShort">New game</span>
@@ -213,6 +203,8 @@
       </div>
       <p id="studyStatus" class="inline-status" role="status"></p>
     </section>
+
+    <div id="moveLog" class="move-log" aria-label="Move history"></div>
   </main>
 
   <!-- Help Dialog -->
@@ -239,6 +231,14 @@
       </div>
     </div>
     <div class="prefs-box">
+      <label class="toggle-row">
+        <span data-text="evalStrengthLabel">Evaluation depth</span>
+        <select id="evalStrengthSelect" class="pref-sel" aria-label="Evaluation depth">
+          <option value="fast" data-text="evalFast">Fast</option>
+          <option value="deep" data-text="evalDeep" selected>Deep</option>
+          <option value="ultra" data-text="evalUltra">Maximum</option>
+        </select>
+      </label>
       <label class="toggle-row">
         <span data-text="touchConfirmLabel">Confirm move on touch (19×19)</span>
         <input id="touchConfirmToggle" type="checkbox" checked>
@@ -346,10 +346,6 @@
       <button id="ioModeBtn" type="button" class="menu-item">
         <strong data-text="ioTitle">Save / load SGF &amp; notation</strong>
         <span data-text="ioDesc">Export SGF/text or paste SGF, coordinates, board code, or share URL</span>
-      </button>
-      <button id="notationModeBtn" type="button" class="menu-item">
-        <strong data-text="shareTitle">Share &amp; notation</strong>
-        <span data-text="shareDesc">Share board image, QR code, position link, or copy SGF notation</span>
       </button>
       <button id="resignMenuBtn" type="button" class="menu-item danger-menu-item">
         <strong data-text="resignBtn">Resign</strong>

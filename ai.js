@@ -22,6 +22,71 @@ const GoAI = (() => {
   let activeModelId = null; // 'b20c256' | 'b6c96'
   let activeBackend = 'cpu'; // 'webgpu' | 'cpu'
   let progressCb = null;
+  let cachedOwnership = null; // { key, ownership, scoreLead, turn, modelId }
+
+  function stateOwnershipKey(state) {
+    let h = (state.turn * 31 + Math.round((state.komi || 0) * 10) * 131 + (state.ruleset === 'japanese' ? 7 : 3)) >>> 0;
+    const b = state.board;
+    for (let i = 0; i < CELLS; i++) {
+      h = (Math.imul(h, 33) ^ (b[i] + i)) >>> 0;
+    }
+    return `${h}:${state.history ? state.history.length : 0}:${state.turn}:${state.komi}:${state.ruleset}`;
+  }
+
+  function cacheOwnership(state, out) {
+    if (!out || !out.ownership) return;
+    cachedOwnership = {
+      key: stateOwnershipKey(state),
+      ownership: Float32Array.from(out.ownership),
+      scoreLead: out.scoreLead,
+      turn: state.turn,
+      modelId: activeModelId || 'katago'
+    };
+  }
+
+  function ownershipToTerritory(state, out) {
+    const map = new Float32Array(CELLS);
+    const sign = state.turn === E.BLACK ? 1 : -1;
+    let bArea = 0;
+    let wArea = state.komi || 0;
+    for (let i = 0; i < CELLS; i++) {
+      const val = Math.max(-1, Math.min(1, out.ownership[i] * sign));
+      map[i] = val;
+      bArea += (1 + val) * 0.5;
+      wArea += (1 - val) * 0.5;
+    }
+    const diff = typeof out.scoreLead === 'number'
+      ? Math.round((out.scoreLead * sign) * 10) / 10
+      : Math.round((bArea - wArea) * 10) / 10;
+    return {
+      map,
+      blackArea: Math.round(bArea * 10) / 10,
+      whiteArea: Math.round(wArea * 10) / 10,
+      diff,
+      source: out.modelId || activeModelId || 'katago'
+    };
+  }
+
+  function ownershipToDeadStones(state, out) {
+    const dead = new Uint8Array(CELLS);
+    const me = state.turn;
+    const visited = new Uint8Array(CELLS);
+    for (let i = 0; i < CELLS; i++) {
+      const v = state.board[i];
+      if (v === E.EMPTY || visited[i]) continue;
+      const g = E.getGroup(state.board, i);
+      let sum = 0;
+      for (let k = 0; k < g.stones.length; k++) {
+        visited[g.stones[k]] = 1;
+        sum += out.ownership[g.stones[k]];
+      }
+      const avg = sum / g.stones.length;
+      if ((v === me && avg < -0.3) || (v !== me && avg > 0.3)) {
+        for (let k = 0; k < g.stones.length; k++) dead[g.stones[k]] = 1;
+      }
+    }
+    return dead;
+  }
 
   function setProgressListener(fn) { progressCb = fn; }
   function emitProgress(info) { if (typeof progressCb === 'function') progressCb(info); }
@@ -220,14 +285,26 @@ const GoAI = (() => {
       return true;
     })();
 
-    loadPromise = task;
-    return task;
+    const wrapped = task.then(
+      ok => {
+        if (loadPromise === wrapped) loadPromise = null;
+        return ok;
+      },
+      err => {
+        if (loadPromise === wrapped) loadPromise = null;
+        emitProgress({ phase: 'error', message: err && err.message ? err.message : 'Load failed' });
+        throw err;
+      }
+    );
+    loadPromise = wrapped;
+    return wrapped;
   }
 
   // Deterministic KataGo PUCT Neural MCTS (async WebGPU-native when available, CPU fallback otherwise)
   async function runNeuralMCTSAsync(state, numEvals, maxTimeMs = 1200) {
     const t0 = Date.now();
     const rootOut = await Net.evaluateAsync(E, state);
+    cacheOwnership(state, rootOut);
 
     const root = {
       move: PASS, parent: null, visits: 1,
@@ -360,7 +437,7 @@ const GoAI = (() => {
     const oppLevel = o.opponentLevel || 6;
     const evals = activeBackend === 'webgpu'
       ? (o.timeMs >= 800 ? 16 : o.timeMs >= 400 ? 8 : 4)
-      : (o.timeMs >= 800 ? 4 : 2);
+      : (o.timeMs >= 800 ? 5 : o.timeMs >= 400 ? 3 : 2);
     const { candidates } = await runNeuralMCTSAsync(state, evals, o.timeMs || 1200);
     return candidates.slice(0, topK).map(c => ({
       idx: c.idx, r: c.r, c: c.c, pass: c.pass, visits: c.visits,
@@ -371,29 +448,49 @@ const GoAI = (() => {
   }
 
   function estimateTerritory(state) {
-    if (!Net.isLoaded()) return Lite.estimateTerritory(state);
-    // Synchronous territory fallback uses Lite; KataGo ownership used in scoring
+    const key = stateOwnershipKey(state);
+    if (cachedOwnership && cachedOwnership.key === key) {
+      return ownershipToTerritory(state, cachedOwnership);
+    }
+    if (Net.isLoaded() && activeModelId === 'b6c96') {
+      const out = Net.evaluate(E, state);
+      cacheOwnership(state, out);
+      return ownershipToTerritory(state, out);
+    }
     return Lite.estimateTerritory(state);
   }
 
-  function estimateDeadStones(state) {
-    if (!Net.isLoaded() || activeModelId !== 'b6c96') return Lite.estimateDeadStones(state);
-    const out = Net.evaluate(E, state);
-    const dead = new Uint8Array(CELLS);
-    const me = state.turn;
-    const visited = new Uint8Array(CELLS);
-    for (let i = 0; i < CELLS; i++) {
-      const v = state.board[i];
-      if (v === E.EMPTY || visited[i]) continue;
-      const g = E.getGroup(state.board, i);
-      let sum = 0;
-      for (let k = 0; k < g.stones.length; k++) { visited[g.stones[k]] = 1; sum += out.ownership[g.stones[k]]; }
-      const avg = sum / g.stones.length;
-      if ((v === me && avg < -0.3) || (v !== me && avg > 0.3)) {
-        for (let k = 0; k < g.stones.length; k++) dead[g.stones[k]] = 1;
-      }
+  async function estimateTerritoryAsync(state) {
+    if (!Net.isLoaded()) return Lite.estimateTerritory(state);
+    const key = stateOwnershipKey(state);
+    if (cachedOwnership && cachedOwnership.key === key) {
+      return ownershipToTerritory(state, cachedOwnership);
     }
-    return dead;
+    const out = await Net.evaluateAsync(E, state);
+    cacheOwnership(state, out);
+    return ownershipToTerritory(state, out);
+  }
+
+  function estimateDeadStones(state) {
+    const key = stateOwnershipKey(state);
+    if (cachedOwnership && cachedOwnership.key === key) {
+      return ownershipToDeadStones(state, cachedOwnership);
+    }
+    if (!Net.isLoaded()) return Lite.estimateDeadStones(state);
+    const out = Net.evaluate(E, state);
+    cacheOwnership(state, out);
+    return ownershipToDeadStones(state, out);
+  }
+
+  async function estimateDeadStonesAsync(state) {
+    if (!Net.isLoaded()) return Lite.estimateDeadStones(state);
+    const key = stateOwnershipKey(state);
+    if (cachedOwnership && cachedOwnership.key === key) {
+      return ownershipToDeadStones(state, cachedOwnership);
+    }
+    const out = await Net.evaluateAsync(E, state);
+    cacheOwnership(state, out);
+    return ownershipToDeadStones(state, out);
   }
 
   return {
@@ -407,7 +504,9 @@ const GoAI = (() => {
     evaluateMoves: Lite.evaluateMoves,
     evaluateMovesAsync,
     estimateTerritory,
+    estimateTerritoryAsync,
     estimateDeadStones,
+    estimateDeadStonesAsync,
     adjustWinRateForOpponent: Lite.adjustWinRateForOpponent
   };
 })();
