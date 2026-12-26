@@ -314,14 +314,16 @@ const KataGoNet = (() => {
     const aBuf = mkRW(C * CELLS);
     const bBuf = mkRW(C * CELLS);
     const cBuf = mkRW(regC * CELLS);
+    const cBuf2 = mkRW(regC * CELLS);
     const gBuf = mkRW(gpC * CELLS);
+    const gBuf2 = mkRW(gpC * CELLS);
     const readback = dev.createBuffer({
       size: C * CELLS * 4,
       usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST
     });
     allBuffers.push(readback);
 
-    gpuState.weightsGpu = { gpuBlocks, trunkBuf, aBuf, bBuf, cBuf, gBuf, readback, allBuffers };
+    gpuState.weightsGpu = { gpuBlocks, trunkBuf, aBuf, bBuf, cBuf, cBuf2, gBuf, gBuf2, readback, allBuffers };
   }
 
   // --- CPU Tensor Ops ---
@@ -696,31 +698,38 @@ const KataGoNet = (() => {
       pass.end();
     };
 
-    for (const blk of g.gpuBlocks) {
-      if (blk.type === 'ordinary') {
-        runBn(g.trunkBuf, blk.n1Mul, blk.n1Add, g.aBuf, C);
-        runConv(g.aBuf, blk.w1, g.bBuf, C, C, false);
-        runBn(g.bBuf, blk.n2Mul, blk.n2Add, g.aBuf, C);
-        runConv(g.aBuf, blk.w2, g.trunkBuf, C, C, true);
-      } else {
-        runBn(g.trunkBuf, blk.n1Mul, blk.n1Add, g.aBuf, C);
-        runConv(g.aBuf, blk.w1a, g.cBuf, C, regC, false);
-        runConv(g.aBuf, blk.w1b, g.gBuf, C, gpC, false);
-        runBn(g.gBuf, blk.n1bMul, blk.n1bAdd, g.gBuf, gpC);
-        runGpool(g.gBuf, blk.w1r, g.cBuf);
-        runBn(g.cBuf, blk.n2Mul, blk.n2Add, g.cBuf, regC);
-        runConv(g.cBuf, blk.w2, g.trunkBuf, regC, C, true);
+    try {
+      for (const blk of g.gpuBlocks) {
+        if (blk.type === 'ordinary') {
+          runBn(g.trunkBuf, blk.n1Mul, blk.n1Add, g.aBuf, C);
+          runConv(g.aBuf, blk.w1, g.bBuf, C, C, false);
+          runBn(g.bBuf, blk.n2Mul, blk.n2Add, g.aBuf, C);
+          runConv(g.aBuf, blk.w2, g.trunkBuf, C, C, true);
+        } else {
+          runBn(g.trunkBuf, blk.n1Mul, blk.n1Add, g.aBuf, C);
+          runConv(g.aBuf, blk.w1a, g.cBuf, C, regC, false);
+          runConv(g.aBuf, blk.w1b, g.gBuf, C, gpC, false);
+          runBn(g.gBuf, blk.n1bMul, blk.n1bAdd, g.gBuf2, gpC);
+          runGpool(g.gBuf2, blk.w1r, g.cBuf);
+          runBn(g.cBuf, blk.n2Mul, blk.n2Add, g.cBuf2, regC);
+          runConv(g.cBuf2, blk.w2, g.trunkBuf, regC, C, true);
+        }
       }
+
+      enc.copyBufferToBuffer(g.trunkBuf, 0, g.readback, 0, C * CELLS * 4);
+      dev.queue.submit([enc.finish()]);
+      await g.readback.mapAsync(GPUMapMode.READ);
+      scratch.trunk.set(new Float32Array(g.readback.getMappedRange()));
+      g.readback.unmap();
+      for (const ub of tmpUniforms) ub.destroy();
+
+      return finishHeads();
+    } catch (err) {
+      for (const ub of tmpUniforms) { try { ub.destroy(); } catch {} }
+      console.warn('WebGPU inference failed, falling back to CPU:', err);
+      destroyGpuWeights();
+      return evaluate(E, state);
     }
-
-    enc.copyBufferToBuffer(g.trunkBuf, 0, g.readback, 0, C * CELLS * 4);
-    dev.queue.submit([enc.finish()]);
-    await g.readback.mapAsync(GPUMapMode.READ);
-    scratch.trunk.set(new Float32Array(g.readback.getMappedRange()));
-    g.readback.unmap();
-    for (const ub of tmpUniforms) ub.destroy();
-
-    return finishHeads();
   }
 
   return {

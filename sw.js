@@ -7,7 +7,7 @@ const files = [
   './', './index.html', './style.css', './engine.js', './lite-ai.js',
   './vendor/katago/katago-net.js', './ai.js', './classics.js', './qr.js', './pvp.js', './app.js',
   './manifest.webmanifest', './version.js', './locales.js', './site.js', './download.js', './versions.js',
-  './offline.html', './LICENSE', './vendor/katago/NOTICE.txt',
+  './offline.html', './LICENSE', './vendor/katago/NOTICE.txt', './vendor/katago/kata1-b6c96.fp16.bin',
   './icons/app-180.png', './icons/app-192.png', './icons/app-512.png'
 ];
 

@@ -227,39 +227,43 @@ const GoAI = (() => {
       // 3. Browser static sharded download + IndexedDB permanent cache
       const tier = requestedTier || await detectPreferredTier();
       if (tier === 'b20c256') {
-        const cached = await idbGet('b20c256');
-        if (cached && cached.buffer && cached.arch) {
-          emitProgress({ phase: 'loading-cache', modelId: 'b20c256', pct: 95 });
-          Net.loadFromArrayBuffer(cached.buffer, cached.arch);
+        try {
+          const cached = await idbGet('b20c256');
+          if (cached && cached.buffer && cached.arch) {
+            emitProgress({ phase: 'loading-cache', modelId: 'b20c256', pct: 95 });
+            Net.loadFromArrayBuffer(cached.buffer, cached.arch);
+            const gpuOk = await Net.initWebGPU();
+            activeModelId = 'b20c256';
+            activeBackend = gpuOk ? 'webgpu' : 'cpu';
+            emitProgress({ phase: 'ready', modelId: activeModelId, backend: activeBackend, pct: 100 });
+            return true;
+          }
+          const mRes = await fetch('./vendor/katago/b20c256/manifest.json');
+          if (!mRes.ok) throw new Error('Manifest load failed: ' + mRes.status);
+          const manifest = await mRes.json();
+          const full = new Uint8Array(manifest.totalBytes);
+          let received = 0;
+          for (let i = 0; i < manifest.shards.length; i++) {
+            const sh = manifest.shards[i];
+            emitProgress({ phase: 'downloading', modelId: 'b20c256', loaded: received, total: manifest.totalBytes, pct: Math.round((received / manifest.totalBytes) * 100) });
+            const r = await fetch('./vendor/katago/b20c256/' + sh.file);
+            if (!r.ok) throw new Error('Shard fetch failed: ' + sh.file);
+            const chunk = new Uint8Array(await r.arrayBuffer());
+            full.set(chunk, received);
+            received += chunk.byteLength;
+            emitProgress({ phase: 'downloading', modelId: 'b20c256', loaded: received, total: manifest.totalBytes, pct: Math.round((received / manifest.totalBytes) * 100) });
+          }
+          const arch = { id: 'b20c256', ...manifest.arch };
+          await idbSet('b20c256', { arch, buffer: full.buffer, sha256: manifest.sha256, savedAt: Date.now() });
+          Net.loadFromArrayBuffer(full.buffer, arch);
           const gpuOk = await Net.initWebGPU();
           activeModelId = 'b20c256';
           activeBackend = gpuOk ? 'webgpu' : 'cpu';
           emitProgress({ phase: 'ready', modelId: activeModelId, backend: activeBackend, pct: 100 });
           return true;
+        } catch (err) {
+          console.warn('KataGo b20c256 unavailable, falling back to lightweight b6c96:', err);
         }
-        const mRes = await fetch('./vendor/katago/b20c256/manifest.json');
-        if (!mRes.ok) throw new Error('Manifest load failed: ' + mRes.status);
-        const manifest = await mRes.json();
-        const full = new Uint8Array(manifest.totalBytes);
-        let received = 0;
-        for (let i = 0; i < manifest.shards.length; i++) {
-          const sh = manifest.shards[i];
-          emitProgress({ phase: 'downloading', modelId: 'b20c256', loaded: received, total: manifest.totalBytes, pct: Math.round((received / manifest.totalBytes) * 100) });
-          const r = await fetch('./vendor/katago/b20c256/' + sh.file);
-          if (!r.ok) throw new Error('Shard fetch failed: ' + sh.file);
-          const chunk = new Uint8Array(await r.arrayBuffer());
-          full.set(chunk, received);
-          received += chunk.byteLength;
-          emitProgress({ phase: 'downloading', modelId: 'b20c256', loaded: received, total: manifest.totalBytes, pct: Math.round((received / manifest.totalBytes) * 100) });
-        }
-        const arch = { id: 'b20c256', ...manifest.arch };
-        await idbSet('b20c256', { arch, buffer: full.buffer, sha256: manifest.sha256, savedAt: Date.now() });
-        Net.loadFromArrayBuffer(full.buffer, arch);
-        const gpuOk = await Net.initWebGPU();
-        activeModelId = 'b20c256';
-        activeBackend = gpuOk ? 'webgpu' : 'cpu';
-        emitProgress({ phase: 'ready', modelId: activeModelId, backend: activeBackend, pct: 100 });
-        return true;
       }
 
       // Lightweight b6c96 fallback (1.96 MB)
@@ -422,29 +426,39 @@ const GoAI = (() => {
   async function chooseMoveAsync(state, level = 3, opts) {
     const lv = Math.max(1, Math.min(6, Math.round(level || 3)));
     if (lv < 6) return Lite.chooseMove(state, lv, opts);
-    await ensureModelLoaded();
-    const o = opts || {};
-    const evals = o.neuralEvals || (activeBackend === 'webgpu' ? 12 : 3);
-    const maxTime = o.maxTimeMs || (activeBackend === 'webgpu' ? 1400 : 900);
-    const { candidates } = await runNeuralMCTSAsync(state, evals, maxTime);
-    if (!candidates.length) return { idx: PASS, r: -1, c: -1, pass: true, winRate: 0.5, scoreDiff: 0 };
-    return candidates[0];
+    try {
+      await ensureModelLoaded();
+      const o = opts || {};
+      const evals = o.neuralEvals || (activeBackend === 'webgpu' ? 12 : 3);
+      const maxTime = o.maxTimeMs || (activeBackend === 'webgpu' ? 1400 : 900);
+      const { candidates } = await runNeuralMCTSAsync(state, evals, maxTime);
+      if (!candidates.length) return { idx: PASS, r: -1, c: -1, pass: true, winRate: 0.5, scoreDiff: 0 };
+      return candidates[0];
+    } catch (err) {
+      console.warn('KataGo move fallback to Lite L6:', err);
+      return Lite.chooseMove(state, 6, opts);
+    }
   }
 
   async function evaluateMovesAsync(state, topK = 5, opts) {
-    await ensureModelLoaded();
-    const o = opts || {};
-    const oppLevel = o.opponentLevel || 6;
-    const evals = activeBackend === 'webgpu'
-      ? (o.timeMs >= 800 ? 16 : o.timeMs >= 400 ? 8 : 4)
-      : (o.timeMs >= 800 ? 5 : o.timeMs >= 400 ? 3 : 2);
-    const { candidates } = await runNeuralMCTSAsync(state, evals, o.timeMs || 1200);
-    return candidates.slice(0, topK).map(c => ({
-      idx: c.idx, r: c.r, c: c.c, pass: c.pass, visits: c.visits,
-      rawWinRate: c.winRate,
-      winRate: Lite.adjustWinRateForOpponent(c.winRate, oppLevel),
-      scoreDiff: c.scoreDiff
-    }));
+    try {
+      await ensureModelLoaded();
+      const o = opts || {};
+      const oppLevel = o.opponentLevel || 6;
+      const evals = activeBackend === 'webgpu'
+        ? (o.timeMs >= 800 ? 16 : o.timeMs >= 400 ? 8 : 4)
+        : (o.timeMs >= 800 ? 5 : o.timeMs >= 400 ? 3 : 2);
+      const { candidates } = await runNeuralMCTSAsync(state, evals, o.timeMs || 1200);
+      return candidates.slice(0, topK).map(c => ({
+        idx: c.idx, r: c.r, c: c.c, pass: c.pass, visits: c.visits,
+        rawWinRate: c.winRate,
+        winRate: Lite.adjustWinRateForOpponent(c.winRate, oppLevel),
+        scoreDiff: c.scoreDiff
+      }));
+    } catch (err) {
+      console.warn('KataGo eval fallback to Lite:', err);
+      return Lite.evaluateMoves(state, topK, opts);
+    }
   }
 
   function estimateTerritory(state) {
