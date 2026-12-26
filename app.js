@@ -460,7 +460,12 @@
     AI.getCacheInfo().then(info => {
       const totalMb = ((info.cachedFullBytes + info.cachedLightBytes) / 1048576).toFixed(1);
       const hw = info.activeModelId
-        ? (info.activeBackend === 'webgpu' ? 'WebGPU' : 'CPU')
+        ? (() => {
+            const parts = [info.activeBackend === 'webgpu' ? (info.activeF16 ? 'WebGPU FP16' : 'WebGPU') : 'CPU'];
+            if (info.activeBackend === 'webgpu' && info.activeMaxBatch > 1) parts.push('B' + info.activeMaxBatch);
+            if (info.activeWorker) parts.push('Worker');
+            return parts.join(' · ');
+          })()
         : (info.hasWebGPU ? 'WebGPU' : 'CPU');
       if (info.activeModelId) {
         const tier = info.activeModelId === 'b20c256' ? t('katagoTierFull') : t('katagoTierLite');

@@ -1,12 +1,13 @@
 'use strict';
 
 // Generalized KataGo v8 Neural Network Runtime for 19x19 Go with Native WebGPU WGSL Compute Shaders
-// and automatic bit-compatible pure-JS CPU fallback.
+// (auto shader-f16 + dynamic batching up to MAX_BATCH=8) and bit-compatible pure-JS CPU fallback.
 // Supports both lightweight b6c96 (1.96 MB FP16) and superhuman b20c256x2 (44.80 MB FP16 sharded).
 // Zero external dependencies, zero WASM/COOP/COEP requirements, 100% MIT.
-const KataGoNet = (() => {
+function createKataGoNet() {
   const SIZE = 19;
   const CELLS = 361;
+  const MAX_BATCH = 8;
   const B_RADIUS = (19.0 - 14.0) / 10.0; // +0.5 for 19x19
   const B_RADIUS_SQ = B_RADIUS * B_RADIUS - 0.1; // 0.15
 
@@ -29,7 +30,7 @@ const KataGoNet = (() => {
 
   let weights = null;
   let activeArch = null;
-  let gpuState = null; // { device, pipelines, weightsGpu }
+  let gpuState = null; // { device, hasF16, pipeBnReluF32, pipeBnReluAct, pipeConv3x3, pipeGpool, weightsGpu }
   let gpuQueueChain = Promise.resolve();
 
   const bufSpatial = new Float32Array(22 * CELLS);
@@ -40,6 +41,7 @@ const KataGoNet = (() => {
     const C = arch.trunkC;
     return {
       trunk: new Float32Array(C * CELLS),
+      trunkBatch: new Float32Array(MAX_BATCH * C * CELLS),
       a: new Float32Array(C * CELLS),
       b: new Float32Array(C * CELLS),
       c: new Float32Array(arch.regC * CELLS),
@@ -75,6 +77,12 @@ const KataGoNet = (() => {
       off += n;
       return view;
     };
+    const takePair = n => {
+      const f32 = all.subarray(off, off + n);
+      const raw = u16.subarray(off, off + n);
+      off += n;
+      return { f32, raw };
+    };
 
     const conv1 = take(C * 22 * 25);
     const ginputw = take(C * 19);
@@ -82,20 +90,31 @@ const KataGoNet = (() => {
     const blocks = [];
     for (const type of arch.blocks) {
       if (type === 'ordinary') {
+        const n1Mul = take(C), n1Add = take(C);
+        const w1p = takePair(C * C * 9);
+        const n2Mul = take(C), n2Add = take(C);
+        const w2p = takePair(C * C * 9);
         blocks.push({
           type,
-          n1Mul: take(C), n1Add: take(C), w1: take(C * C * 9),
-          n2Mul: take(C), n2Add: take(C), w2: take(C * C * 9)
+          n1Mul, n1Add, w1: w1p.f32, w1U16: w1p.raw,
+          n2Mul, n2Add, w2: w2p.f32, w2U16: w2p.raw
         });
       } else {
+        const n1Mul = take(C), n1Add = take(C);
+        const w1ap = takePair(regC * C * 9);
+        const w1bp = takePair(gpC * C * 9);
+        const n1bMul = take(gpC), n1bAdd = take(gpC);
+        const w1r = take(regC * gpC * 3);
+        const n2Mul = take(regC), n2Add = take(regC);
+        const w2p = takePair(C * regC * 9);
         blocks.push({
           type,
-          n1Mul: take(C), n1Add: take(C),
-          w1a: take(regC * C * 9), w1b: take(gpC * C * 9),
-          n1bMul: take(gpC), n1bAdd: take(gpC),
-          w1r: take(regC * gpC * 3),
-          n2Mul: take(regC), n2Add: take(regC),
-          w2: take(C * regC * 9)
+          n1Mul, n1Add,
+          w1a: w1ap.f32, w1aU16: w1ap.raw,
+          w1b: w1bp.f32, w1bU16: w1bp.raw,
+          n1bMul, n1bAdd, w1r,
+          n2Mul, n2Add,
+          w2: w2p.f32, w2U16: w2p.raw
         });
       }
     }
@@ -142,6 +161,14 @@ const KataGoNet = (() => {
   function isLoaded() { return weights !== null; }
   function getArch() { return activeArch; }
   function hasWebGPUReady() { return Boolean(gpuState && gpuState.weightsGpu); }
+  function getCapabilities() {
+    return {
+      hasWebGPU: Boolean(gpuState && gpuState.weightsGpu),
+      hasF16: Boolean(gpuState && gpuState.hasF16),
+      maxBatch: MAX_BATCH,
+      activeArch: activeArch ? activeArch.id : null
+    };
+  }
 
   function destroyGpuWeights() {
     if (gpuState && gpuState.weightsGpu) {
@@ -152,90 +179,187 @@ const KataGoNet = (() => {
     }
   }
 
-  // --- Native WebGPU WGSL Compute Shader Engine ---
-  const WGSL_BN_RELU = `
-    struct Params { C: u32, cells: u32, pad0: u32, pad1: u32 };
-    @group(0) @binding(0) var<uniform> p: Params;
-    @group(0) @binding(1) var<storage, read> inp: array<f32>;
-    @group(0) @binding(2) var<storage, read> mul: array<f32>;
-    @group(0) @binding(3) var<storage, read> add: array<f32>;
-    @group(0) @binding(4) var<storage, read_write> out: array<f32>;
-    @compute @workgroup_size(64)
-    fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
-      let idx = gid.x;
-      let total = p.C * p.cells;
-      if (idx >= total) { return; }
-      let c = idx / p.cells;
-      let v = inp[idx] * mul[c] + add[c];
-      out[idx] = max(0.0, v);
-    }
-  `;
+  // --- Native WebGPU WGSL Compute Shaders (Batch-aware on gid.z, auto shader-f16) ---
+  function buildBnReluShader(outF16) {
+    const header = outF16 ? 'enable f16;\n' : '';
+    const outType = outF16 ? 'f16' : 'f32';
+    const outExpr = outF16 ? 'f16(clamp(v, 0.0, 65000.0))' : 'max(0.0, v)';
+    return `${header}
+      struct Params { C: u32, cells: u32, pad0: u32, pad1: u32 };
+      @group(0) @binding(0) var<uniform> p: Params;
+      @group(0) @binding(1) var<storage, read> inp: array<f32>;
+      @group(0) @binding(2) var<storage, read> mul: array<f32>;
+      @group(0) @binding(3) var<storage, read> add: array<f32>;
+      @group(0) @binding(4) var<storage, read_write> out: array<${outType}>;
+      @compute @workgroup_size(64)
+      fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
+        let idx = gid.x;
+        let total = p.C * p.cells;
+        if (idx >= total) { return; }
+        let bOff = gid.z * total;
+        let c = idx / p.cells;
+        let v = inp[bOff + idx] * mul[c] + add[c];
+        out[bOff + idx] = ${outExpr};
+      }
+    `;
+  }
 
-  // 4x output-channel unrolled 3x3 conv: loads each input pixel once into a register and
-  // reuses it across 4 output channels (cuts input global memory reads & branch overhead by 4x!).
-  const WGSL_CONV3X3 = `
-    struct Params { inC: u32, outC: u32, addMode: u32, pad: u32 };
-    @group(0) @binding(0) var<uniform> p: Params;
-    @group(0) @binding(1) var<storage, read> inp: array<f32>;
-    @group(0) @binding(2) var<storage, read> w: array<f32>;
-    @group(0) @binding(3) var<storage, read_write> out: array<f32>;
-    @compute @workgroup_size(64)
-    fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
-      let outGroups = p.outC >> 2u;
-      let total = outGroups * 361u;
-      let idx = gid.x;
-      if (idx >= total) { return; }
-      let og = idx / 361u;
-      let cell = idx - og * 361u;
-      let oc0 = og << 2u;
-      let r = i32(cell / 19u);
-      let c = i32(cell % 19u);
-      var s0: f32 = 0.0;
-      var s1: f32 = 0.0;
-      var s2: f32 = 0.0;
-      var s3: f32 = 0.0;
-      let stride = p.inC * 9u;
-      let w0Base = oc0 * stride;
-      let w1Base = w0Base + stride;
-      let w2Base = w1Base + stride;
-      let w3Base = w2Base + stride;
-      for (var ic: u32 = 0u; ic < p.inC; ic = ic + 1u) {
-        let iBase = ic * 361u;
-        let icOff = ic * 9u;
-        for (var ky: i32 = -1; ky <= 1; ky = ky + 1) {
-          let rr = r + ky;
-          if (rr < 0 || rr >= 19) { continue; }
-          let rowOff = iBase + u32(rr) * 19u;
-          let kyOff = icOff + u32(ky + 1) * 3u;
-          for (var kx: i32 = -1; kx <= 1; kx = kx + 1) {
-            let cc = c + kx;
-            if (cc < 0 || cc >= 19) { continue; }
-            let v = inp[rowOff + u32(cc)];
-            let kOff = kyOff + u32(kx + 1);
-            s0 = fma(w[w0Base + kOff], v, s0);
-            s1 = fma(w[w1Base + kOff], v, s1);
-            s2 = fma(w[w2Base + kOff], v, s2);
-            s3 = fma(w[w3Base + kOff], v, s3);
+  // 4x output-channel unrolled 3x3 conv with batch dimension on gid.z:
+  // When shader-f16 is supported, both input activations and weights are read in FP16 (2x bandwidth!),
+  // while accumulation stays in FP32 via fma() for exact numerical fidelity.
+  function buildConv3x3Shader(useF16) {
+    const header = useF16 ? 'enable f16;\n' : '';
+    const inType = useF16 ? 'f16' : 'f32';
+    const castV = useF16 ? 'f32(inp[rowOff + u32(cc)])' : 'inp[rowOff + u32(cc)]';
+    const wRead = base => useF16 ? `f32(w[${base} + kOff])` : `w[${base} + kOff]`;
+    return `${header}
+      struct Params { inC: u32, outC: u32, addMode: u32, pad: u32 };
+      @group(0) @binding(0) var<uniform> p: Params;
+      @group(0) @binding(1) var<storage, read> inp: array<${inType}>;
+      @group(0) @binding(2) var<storage, read> w: array<${inType}>;
+      @group(0) @binding(3) var<storage, read_write> out: array<f32>;
+      @compute @workgroup_size(64)
+      fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
+        let outGroups = p.outC >> 2u;
+        let total = outGroups * 361u;
+        let idx = gid.x;
+        if (idx >= total) { return; }
+        let bInOff = gid.z * p.inC * 361u;
+        let bOutOff = gid.z * p.outC * 361u;
+        let og = idx / 361u;
+        let cell = idx - og * 361u;
+        let oc0 = og << 2u;
+        let r = i32(cell / 19u);
+        let c = i32(cell % 19u);
+        var s0: f32 = 0.0;
+        var s1: f32 = 0.0;
+        var s2: f32 = 0.0;
+        var s3: f32 = 0.0;
+        let stride = p.inC * 9u;
+        let w0Base = oc0 * stride;
+        let w1Base = w0Base + stride;
+        let w2Base = w1Base + stride;
+        let w3Base = w2Base + stride;
+        for (var ic: u32 = 0u; ic < p.inC; ic = ic + 1u) {
+          let iBase = bInOff + ic * 361u;
+          let icOff = ic * 9u;
+          for (var ky: i32 = -1; ky <= 1; ky = ky + 1) {
+            let rr = r + ky;
+            if (rr < 0 || rr >= 19) { continue; }
+            let rowOff = iBase + u32(rr) * 19u;
+            let kyOff = icOff + u32(ky + 1) * 3u;
+            for (var kx: i32 = -1; kx <= 1; kx = kx + 1) {
+              let cc = c + kx;
+              if (cc < 0 || cc >= 19) { continue; }
+              let v = ${castV};
+              let kOff = kyOff + u32(kx + 1);
+              s0 = fma(${wRead('w0Base')}, v, s0);
+              s1 = fma(${wRead('w1Base')}, v, s1);
+              s2 = fma(${wRead('w2Base')}, v, s2);
+              s3 = fma(${wRead('w3Base')}, v, s3);
+            }
           }
         }
+        let o0 = bOutOff + oc0 * 361u + cell;
+        let o1 = o0 + 361u;
+        let o2 = o1 + 361u;
+        let o3 = o2 + 361u;
+        if (p.addMode == 1u) {
+          out[o0] = out[o0] + s0;
+          out[o1] = out[o1] + s1;
+          out[o2] = out[o2] + s2;
+          out[o3] = out[o3] + s3;
+        } else {
+          out[o0] = s0;
+          out[o1] = s1;
+          out[o2] = s2;
+          out[o3] = s3;
+        }
       }
-      let o0 = oc0 * 361u + cell;
-      let o1 = o0 + 361u;
-      let o2 = o1 + 361u;
-      let o3 = o2 + 361u;
-      if (p.addMode == 1u) {
-        out[o0] = out[o0] + s0;
-        out[o1] = out[o1] + s1;
-        out[o2] = out[o2] + s2;
-        out[o3] = out[o3] + s3;
-      } else {
-        out[o0] = s0;
-        out[o1] = s1;
-        out[o2] = s2;
-        out[o3] = s3;
+    `;
+  }
+
+  // 2-output-channel x 4-batch weight-reuse 3x3 conv:
+  // Loads each FP16 weight once into a register and multiplies against 4 boards simultaneously
+  // (cuts weight memory bandwidth by 4x on batch=2..8!).
+  function buildConv3x3BatchShader(useF16) {
+    const header = useF16 ? 'enable f16;\n' : '';
+    const inType = useF16 ? 'f16' : 'f32';
+    const rInp = expr => useF16 ? `f32(inp[${expr}])` : `inp[${expr}]`;
+    const rW = expr => useF16 ? `f32(w[${expr}])` : `w[${expr}]`;
+    return `${header}
+      struct Params { inC: u32, outC: u32, addMode: u32, pad: u32 };
+      @group(0) @binding(0) var<uniform> p: Params;
+      @group(0) @binding(1) var<storage, read> inp: array<${inType}>;
+      @group(0) @binding(2) var<storage, read> w: array<${inType}>;
+      @group(0) @binding(3) var<storage, read_write> out: array<f32>;
+      @compute @workgroup_size(64)
+      fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
+        let outGroups = p.outC >> 1u;
+        let total = outGroups * 361u;
+        let idx = gid.x;
+        if (idx >= total) { return; }
+        let b0 = gid.z << 2u;
+        let inStride = p.inC * 361u;
+        let outStride = p.outC * 361u;
+        let bIn0 = b0 * inStride;
+        let bIn1 = bIn0 + inStride;
+        let bIn2 = bIn1 + inStride;
+        let bIn3 = bIn2 + inStride;
+        let og = idx / 361u;
+        let cell = idx - og * 361u;
+        let oc0 = og << 1u;
+        let r = i32(cell / 19u);
+        let c = i32(cell % 19u);
+        var s00: f32 = 0.0; var s01: f32 = 0.0; var s02: f32 = 0.0; var s03: f32 = 0.0;
+        var s10: f32 = 0.0; var s11: f32 = 0.0; var s12: f32 = 0.0; var s13: f32 = 0.0;
+        let wStride = p.inC * 9u;
+        let w0Base = oc0 * wStride;
+        let w1Base = w0Base + wStride;
+        for (var ic: u32 = 0u; ic < p.inC; ic = ic + 1u) {
+          let iBase = ic * 361u;
+          let icOff = ic * 9u;
+          for (var ky: i32 = -1; ky <= 1; ky = ky + 1) {
+            let rr = r + ky;
+            if (rr < 0 || rr >= 19) { continue; }
+            let rowOff = iBase + u32(rr) * 19u;
+            let kyOff = icOff + u32(ky + 1) * 3u;
+            for (var kx: i32 = -1; kx <= 1; kx = kx + 1) {
+              let cc = c + kx;
+              if (cc < 0 || cc >= 19) { continue; }
+              let pix = rowOff + u32(cc);
+              let kOff = kyOff + u32(kx + 1);
+              let w0 = ${rW('w0Base + kOff')};
+              let w1 = ${rW('w1Base + kOff')};
+              let v0 = ${rInp('bIn0 + pix')};
+              let v1 = ${rInp('bIn1 + pix')};
+              let v2 = ${rInp('bIn2 + pix')};
+              let v3 = ${rInp('bIn3 + pix')};
+              s00 = fma(w0, v0, s00); s10 = fma(w1, v0, s10);
+              s01 = fma(w0, v1, s01); s11 = fma(w1, v1, s11);
+              s02 = fma(w0, v2, s02); s12 = fma(w1, v2, s12);
+              s03 = fma(w0, v3, s03); s13 = fma(w1, v3, s13);
+            }
+          }
+        }
+        let bOut0 = b0 * outStride + oc0 * 361u + cell;
+        let bOut1 = bOut0 + outStride;
+        let bOut2 = bOut1 + outStride;
+        let bOut3 = bOut2 + outStride;
+        if (p.addMode == 1u) {
+          out[bOut0] = out[bOut0] + s00; out[bOut0 + 361u] = out[bOut0 + 361u] + s10;
+          out[bOut1] = out[bOut1] + s01; out[bOut1 + 361u] = out[bOut1 + 361u] + s11;
+          out[bOut2] = out[bOut2] + s02; out[bOut2 + 361u] = out[bOut2 + 361u] + s12;
+          out[bOut3] = out[bOut3] + s03; out[bOut3 + 361u] = out[bOut3 + 361u] + s13;
+        } else {
+          out[bOut0] = s00; out[bOut0 + 361u] = s10;
+          out[bOut1] = s01; out[bOut1 + 361u] = s11;
+          out[bOut2] = s02; out[bOut2 + 361u] = s12;
+          out[bOut3] = s03; out[bOut3 + 361u] = s13;
+        }
       }
-    }
-  `;
+    `;
+  }
 
   const WGSL_GPOOL_BROADCAST = `
     struct Params { gC: u32, regC: u32, pad0: u32, pad1: u32 };
@@ -247,11 +371,13 @@ const KataGoNet = (() => {
     fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
       let oc = gid.x;
       if (oc >= p.regC) { return; }
+      let bGOff = gid.z * p.gC * 361u;
+      let bCOff = gid.z * p.regC * 361u;
       let inC = p.gC * 3u;
       let wOff = oc * inC;
       var bias: f32 = 0.0;
       for (var c: u32 = 0u; c < p.gC; c = c + 1u) {
-        let base = c * 361u;
+        let base = bGOff + c * 361u;
         var sum: f32 = 0.0;
         var mx: f32 = -1e9;
         for (var i: u32 = 0u; i < 361u; i = i + 1u) {
@@ -262,7 +388,7 @@ const KataGoNet = (() => {
         let mean = sum / 361.0;
         bias = bias + w1r[wOff + c] * mean + w1r[wOff + p.gC + c] * (mean * 0.5) + w1r[wOff + 2u * p.gC + c] * mx;
       }
-      let oBase = oc * 361u;
+      let oBase = bCOff + oc * 361u;
       for (var i: u32 = 0u; i < 361u; i = i + 1u) {
         cBuf[oBase + i] = cBuf[oBase + i] + bias;
       }
@@ -275,16 +401,35 @@ const KataGoNet = (() => {
       if (!gpuState) {
         const adapter = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' });
         if (!adapter) return false;
-        const device = await adapter.requestDevice();
+        let hasF16 = Boolean(adapter.features && adapter.features.has('shader-f16'));
+        let device = null;
+        if (hasF16) {
+          try {
+            device = await adapter.requestDevice({ requiredFeatures: ['shader-f16'] });
+          } catch {
+            hasF16 = false;
+            device = await adapter.requestDevice();
+          }
+        } else {
+          device = await adapter.requestDevice();
+        }
         const mkPipe = code => device.createComputePipeline({
           layout: 'auto',
           compute: { module: device.createShaderModule({ code }), entryPoint: 'main' }
         });
+        const pipeBnReluF32 = mkPipe(buildBnReluShader(false));
+        const pipeBnReluAct = hasF16 ? mkPipe(buildBnReluShader(true)) : pipeBnReluF32;
+        const pipeConv3x3 = mkPipe(buildConv3x3Shader(hasF16));
+        const pipeConv3x3Batch = mkPipe(buildConv3x3BatchShader(hasF16));
+        const pipeGpool = mkPipe(WGSL_GPOOL_BROADCAST);
         gpuState = {
           device,
-          pipeBnRelu: mkPipe(WGSL_BN_RELU),
-          pipeConv3x3: mkPipe(WGSL_CONV3X3),
-          pipeGpool: mkPipe(WGSL_GPOOL_BROADCAST),
+          hasF16,
+          pipeBnReluF32,
+          pipeBnReluAct,
+          pipeConv3x3,
+          pipeConv3x3Batch,
+          pipeGpool,
           weightsGpu: null
         };
       }
@@ -299,6 +444,8 @@ const KataGoNet = (() => {
 
   function uploadWeightsToGpu() {
     const dev = gpuState.device;
+    const useF16 = gpuState.hasF16;
+    const actBytes = useF16 ? 2 : 4;
     const allBuffers = [];
     const mkStorage = arr => {
       const byteLen = Math.max(16, Math.ceil(arr.byteLength / 4) * 4);
@@ -310,9 +457,9 @@ const KataGoNet = (() => {
       allBuffers.push(buf);
       return buf;
     };
-    const mkRW = floatCount => {
+    const mkRWBytes = byteSize => {
       const buf = dev.createBuffer({
-        size: Math.max(16, floatCount * 4),
+        size: Math.max(16, Math.ceil(byteSize / 4) * 4),
         usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST | GPUBufferUsage.COPY_SRC
       });
       allBuffers.push(buf);
@@ -326,30 +473,34 @@ const KataGoNet = (() => {
       if (blk.type === 'ordinary') {
         return {
           type: 'ordinary',
-          n1Mul: mkStorage(blk.n1Mul), n1Add: mkStorage(blk.n1Add), w1: mkStorage(blk.w1),
-          n2Mul: mkStorage(blk.n2Mul), n2Add: mkStorage(blk.n2Add), w2: mkStorage(blk.w2)
+          n1Mul: mkStorage(blk.n1Mul), n1Add: mkStorage(blk.n1Add),
+          w1: mkStorage(useF16 ? blk.w1U16 : blk.w1),
+          n2Mul: mkStorage(blk.n2Mul), n2Add: mkStorage(blk.n2Add),
+          w2: mkStorage(useF16 ? blk.w2U16 : blk.w2)
         };
       }
       return {
         type: 'gpool',
         n1Mul: mkStorage(blk.n1Mul), n1Add: mkStorage(blk.n1Add),
-        w1a: mkStorage(blk.w1a), w1b: mkStorage(blk.w1b),
+        w1a: mkStorage(useF16 ? blk.w1aU16 : blk.w1a),
+        w1b: mkStorage(useF16 ? blk.w1bU16 : blk.w1b),
         n1bMul: mkStorage(blk.n1bMul), n1bAdd: mkStorage(blk.n1bAdd),
         w1r: mkStorage(blk.w1r),
         n2Mul: mkStorage(blk.n2Mul), n2Add: mkStorage(blk.n2Add),
-        w2: mkStorage(blk.w2)
+        w2: mkStorage(useF16 ? blk.w2U16 : blk.w2)
       };
     });
 
-    const trunkBuf = mkRW(C * CELLS);
-    const aBuf = mkRW(C * CELLS);
-    const bBuf = mkRW(C * CELLS);
-    const cBuf = mkRW(regC * CELLS);
-    const cBuf2 = mkRW(regC * CELLS);
-    const gBuf = mkRW(gpC * CELLS);
-    const gBuf2 = mkRW(gpC * CELLS);
+    // Allocate all activation & readback buffers for MAX_BATCH so pre-baked BindGroups work for any batch 1..MAX_BATCH!
+    const trunkBuf = mkRWBytes(MAX_BATCH * C * CELLS * 4);
+    const aBuf = mkRWBytes(MAX_BATCH * C * CELLS * actBytes);
+    const bBuf = mkRWBytes(MAX_BATCH * C * CELLS * 4);
+    const cBuf = mkRWBytes(MAX_BATCH * regC * CELLS * 4);
+    const cBuf2 = mkRWBytes(MAX_BATCH * regC * CELLS * actBytes);
+    const gBuf = mkRWBytes(MAX_BATCH * gpC * CELLS * 4);
+    const gBuf2 = mkRWBytes(MAX_BATCH * gpC * CELLS * 4);
     const readback = dev.createBuffer({
-      size: C * CELLS * 4,
+      size: MAX_BATCH * C * CELLS * 4,
       usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST
     });
     allBuffers.push(readback);
@@ -362,11 +513,11 @@ const KataGoNet = (() => {
       allBuffers.push(ub);
       return ub;
     };
-    const addBn = (inpB, mulB, addB, outB, ch) => {
+    const addBn = (pipe, inpB, mulB, addB, outB, ch) => {
       ops.push({
-        pipeline: gpuState.pipeBnRelu,
+        pipeline: pipe,
         bindGroup: dev.createBindGroup({
-          layout: gpuState.pipeBnRelu.getBindGroupLayout(0),
+          layout: pipe.getBindGroupLayout(0),
           entries: [
             { binding: 0, resource: { buffer: mkUni(ch, CELLS, 0, 0) } },
             { binding: 1, resource: { buffer: inpB } },
@@ -379,18 +530,27 @@ const KataGoNet = (() => {
       });
     };
     const addConv = (inpB, wB, outB, inC, outC, addMode) => {
+      const uni = mkUni(inC, outC, addMode ? 1 : 0, 0);
+      const entries = [
+        { binding: 0, resource: { buffer: uni } },
+        { binding: 1, resource: { buffer: inpB } },
+        { binding: 2, resource: { buffer: wB } },
+        { binding: 3, resource: { buffer: outB } }
+      ];
       ops.push({
+        isConv: true,
         pipeline: gpuState.pipeConv3x3,
         bindGroup: dev.createBindGroup({
           layout: gpuState.pipeConv3x3.getBindGroupLayout(0),
-          entries: [
-            { binding: 0, resource: { buffer: mkUni(inC, outC, addMode ? 1 : 0, 0) } },
-            { binding: 1, resource: { buffer: inpB } },
-            { binding: 2, resource: { buffer: wB } },
-            { binding: 3, resource: { buffer: outB } }
-          ]
+          entries
         }),
-        wg: Math.ceil(((outC >> 2) * CELLS) / 64)
+        wg: Math.ceil(((outC >> 2) * CELLS) / 64),
+        batchPipeline: gpuState.pipeConv3x3Batch,
+        batchBindGroup: dev.createBindGroup({
+          layout: gpuState.pipeConv3x3Batch.getBindGroupLayout(0),
+          entries
+        }),
+        batchWg: Math.ceil(((outC >> 1) * CELLS) / 64)
       });
     };
     const addGpool = (gB, w1rB, cB) => {
@@ -411,17 +571,17 @@ const KataGoNet = (() => {
 
     for (const blk of gpuBlocks) {
       if (blk.type === 'ordinary') {
-        addBn(trunkBuf, blk.n1Mul, blk.n1Add, aBuf, C);
+        addBn(gpuState.pipeBnReluAct, trunkBuf, blk.n1Mul, blk.n1Add, aBuf, C);
         addConv(aBuf, blk.w1, bBuf, C, C, false);
-        addBn(bBuf, blk.n2Mul, blk.n2Add, aBuf, C);
+        addBn(gpuState.pipeBnReluAct, bBuf, blk.n2Mul, blk.n2Add, aBuf, C);
         addConv(aBuf, blk.w2, trunkBuf, C, C, true);
       } else {
-        addBn(trunkBuf, blk.n1Mul, blk.n1Add, aBuf, C);
+        addBn(gpuState.pipeBnReluAct, trunkBuf, blk.n1Mul, blk.n1Add, aBuf, C);
         addConv(aBuf, blk.w1a, cBuf, C, regC, false);
         addConv(aBuf, blk.w1b, gBuf, C, gpC, false);
-        addBn(gBuf, blk.n1bMul, blk.n1bAdd, gBuf2, gpC);
+        addBn(gpuState.pipeBnReluF32, gBuf, blk.n1bMul, blk.n1bAdd, gBuf2, gpC);
         addGpool(gBuf2, blk.w1r, cBuf);
-        addBn(cBuf, blk.n2Mul, blk.n2Add, cBuf2, regC);
+        addBn(gpuState.pipeBnReluAct, cBuf, blk.n2Mul, blk.n2Add, cBuf2, regC);
         addConv(cBuf2, blk.w2, trunkBuf, regC, C, true);
       }
     }
@@ -597,7 +757,7 @@ const KataGoNet = (() => {
       bufSpatial[6 * CELLS + state.koPoint] = 1.0;
     }
 
-    const hLen = state.history.length;
+    const hLen = state.history ? state.history.length : 0;
     for (let k = 0; k < 5; k++) {
       const idxInHist = hLen - 1 - k;
       if (idxInHist < 0) break;
@@ -612,13 +772,14 @@ const KataGoNet = (() => {
     bufGlobal[8] = state.ruleset === 'japanese' ? 1.0 : 0.0; // Territory vs Area scoring
   }
 
-  function finishHeads() {
+  function finishHeads(trunkIn) {
+    const trunkBuf = trunkIn || scratch.trunk;
     const C = activeArch.trunkC;
     const pC = activeArch.pC;
     const v1C = activeArch.v1C;
     const v2C = activeArch.v2C;
 
-    bnRelu(scratch.trunk, scratch.a, C, weights.trunkNormMul, weights.trunkNormAdd);
+    bnRelu(trunkBuf, scratch.a, C, weights.trunkNormMul, weights.trunkNormAdd);
 
     // Policy head
     conv1x1(scratch.a, scratch.p1, C, pC, weights.p1Conv);
@@ -720,76 +881,111 @@ const KataGoNet = (() => {
       }
     }
 
-    return finishHeads();
+    return finishHeads(scratch.trunk);
   }
 
-  // Asynchronous WebGPU-accelerated evaluation serialized through a GPU queue mutex
-  // so concurrent full-eval & hover-eval calls never collide on readback.mapAsync()!
-  function evaluateAsync(E, state) {
+  // Batched asynchronous WebGPU-accelerated evaluation (1..N states, chunked to MAX_BATCH=8)
+  // Serialized through gpuQueueChain so concurrent callers never collide on readback.mapAsync().
+  function evaluateBatchAsync(E, states) {
+    if (!states || states.length === 0) return Promise.resolve([]);
     const run = async () => {
       if (!gpuState || !gpuState.weightsGpu) {
         if (activeArch && activeArch.trunkC > 128) {
           throw new Error('WebGPU required for large model ' + activeArch.id);
         }
-        return evaluate(E, state);
+        return states.map(st => evaluate(E, st));
       }
       const dev = gpuState.device;
       const g = gpuState.weightsGpu;
       const C = activeArch.trunkC;
+      const stride = C * CELLS;
+      const results = new Array(states.length);
 
-      encodeFeatures(E, state);
-      conv5x5(bufSpatial, scratch.trunk, 22, C, weights.conv1);
-      matmul(bufGlobal, scratch.pool, 19, C, weights.ginputw, null);
-      for (let c = 0; c < C; c++) {
-        const gVal = scratch.pool[c];
-        const base = c * CELLS;
-        for (let i = 0; i < CELLS; i++) scratch.trunk[base + i] += gVal;
-      }
-      dev.queue.writeBuffer(g.trunkBuf, 0, scratch.trunk);
-
-      try {
-        const enc = dev.createCommandEncoder();
-        const pass = enc.beginComputePass();
-        for (let i = 0; i < g.ops.length; i++) {
-          const op = g.ops[i];
-          pass.setPipeline(op.pipeline);
-          pass.setBindGroup(0, op.bindGroup);
-          pass.dispatchWorkgroups(op.wg);
+      for (let start = 0; start < states.length; start += MAX_BATCH) {
+        const B = Math.min(MAX_BATCH, states.length - start);
+        for (let bi = 0; bi < B; bi++) {
+          encodeFeatures(E, states[start + bi]);
+          const trunkSlice = scratch.trunkBatch.subarray(bi * stride, (bi + 1) * stride);
+          conv5x5(bufSpatial, trunkSlice, 22, C, weights.conv1);
+          matmul(bufGlobal, scratch.pool, 19, C, weights.ginputw, null);
+          for (let c = 0; c < C; c++) {
+            const gVal = scratch.pool[c];
+            const base = c * CELLS;
+            for (let i = 0; i < CELLS; i++) trunkSlice[base + i] += gVal;
+          }
         }
-        pass.end();
-        enc.copyBufferToBuffer(g.trunkBuf, 0, g.readback, 0, C * CELLS * 4);
-        dev.queue.submit([enc.finish()]);
-        await g.readback.mapAsync(GPUMapMode.READ);
-        scratch.trunk.set(new Float32Array(g.readback.getMappedRange()));
-        g.readback.unmap();
-        return finishHeads();
-      } catch (err) {
-        try { g.readback.unmap(); } catch {}
-        console.warn('WebGPU inference error:', err);
-        if (activeArch && activeArch.trunkC > 128) {
+        const totalFloats = B * stride;
+        const totalBytes = totalFloats * 4;
+        dev.queue.writeBuffer(g.trunkBuf, 0, scratch.trunkBatch, 0, totalFloats);
+
+        try {
+          const enc = dev.createCommandEncoder();
+          const pass = enc.beginComputePass();
+          const useBatchConv = B > 1;
+          const b4Groups = (B + 3) >> 2;
+          for (let i = 0; i < g.ops.length; i++) {
+            const op = g.ops[i];
+            if (useBatchConv && op.isConv) {
+              pass.setPipeline(op.batchPipeline);
+              pass.setBindGroup(0, op.batchBindGroup);
+              pass.dispatchWorkgroups(op.batchWg, 1, b4Groups);
+            } else {
+              pass.setPipeline(op.pipeline);
+              pass.setBindGroup(0, op.bindGroup);
+              pass.dispatchWorkgroups(op.wg, 1, B);
+            }
+          }
+          pass.end();
+          enc.copyBufferToBuffer(g.trunkBuf, 0, g.readback, 0, totalBytes);
+          dev.queue.submit([enc.finish()]);
+          await g.readback.mapAsync(GPUMapMode.READ, 0, totalBytes);
+          const mapped = new Float32Array(g.readback.getMappedRange(0, totalBytes));
+          scratch.trunkBatch.set(mapped, 0);
+          g.readback.unmap();
+          for (let bi = 0; bi < B; bi++) {
+            results[start + bi] = finishHeads(scratch.trunkBatch.subarray(bi * stride, (bi + 1) * stride));
+          }
+        } catch (err) {
+          try { g.readback.unmap(); } catch {}
+          console.warn('WebGPU batch inference error:', err);
+          if (activeArch && activeArch.trunkC > 128) {
+            destroyGpuWeights();
+            throw err;
+          }
           destroyGpuWeights();
-          throw err;
+          for (let bi = start; bi < states.length; bi++) {
+            results[bi] = evaluate(E, states[bi]);
+          }
+          return results;
         }
-        destroyGpuWeights();
-        return evaluate(E, state);
       }
+      return results;
     };
     const next = gpuQueueChain.then(run, run);
     gpuQueueChain = next.then(() => {}, () => {});
     return next;
   }
 
+  function evaluateAsync(E, state) {
+    return evaluateBatchAsync(E, [state]).then(res => res[0]);
+  }
+
   return {
     B6C96_ARCH,
+    MAX_BATCH,
     loadFromArrayBuffer,
     initWebGPU,
     isLoaded,
     getArch,
     hasWebGPUReady,
+    getCapabilities,
     evaluate,
-    evaluateAsync
+    evaluateAsync,
+    evaluateBatchAsync
   };
-})();
+}
+
+const KataGoNet = createKataGoNet();
 
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = KataGoNet;

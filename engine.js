@@ -4,7 +4,7 @@
 // Rules: Chinese Area Scoring (default, Komi 7.5) & Japanese Territory Scoring (Komi 6.5),
 // Handicap 0..9 standard star points, Simple Ko + Positional Superko, no suicide,
 // double-Pass dead-stone confirmation, full SGF & text notation I/O, D4 symmetry.
-const GoEngine = (() => {
+function createGoEngine() {
   const SIZE = 19;
   const CELLS = SIZE * SIZE; // 361
   const EMPTY = 0;
@@ -1052,7 +1052,9 @@ const GoEngine = (() => {
     exportTextNotation,
     parseNotation
   };
-})();
+}
+
+const GoEngine = createGoEngine();
 
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = GoEngine;
