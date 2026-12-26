@@ -504,41 +504,72 @@
   }
   el.help.addEventListener('click', refreshCacheStatus);
 
-  function refreshEval() {
+  let evalTimer = null;
+
+  function cancelEval() {
     evalSeq++;
-    const seq = evalSeq;
-    evalResults = [];
+    if (evalTimer) { clearTimeout(evalTimer); evalTimer = null; }
     evalLoading = false;
+  }
+
+  function refreshEval() {
+    cancelEval();
+    evalResults = [];
     if (!(evalOn && state.status === 'playing' && !aiThinking && canUseEval())) return;
+    if (mode === 'ai' && state.turn !== humanColor) return;
+    const seq = evalSeq;
     evalLoading = true;
     const snap = E.cloneState(state);
     const oppLevel = mode === 'ai' ? aiLevel : 6;
     const budget = evalBudgetMs();
-    AI.evaluateMovesAsync(snap, 5, { timeMs: budget, opponentLevel: oppLevel })
-      .then(res => {
-        if (seq !== evalSeq || !evalOn || state.status !== 'playing') return;
+    // Defer neural eval until after the browser paints the newly placed stone!
+    evalTimer = setTimeout(() => {
+      evalTimer = null;
+      if (seq !== evalSeq || !evalOn || state.status !== 'playing' || aiThinking) {
         evalLoading = false;
-        evalResults = res || [];
-        updateStatus();
-        renderBoard();
+        return;
+      }
+      const isCancelled = () => seq !== evalSeq || !evalOn || state.status !== 'playing' || aiThinking;
+      AI.evaluateMovesAsync(snap, 5, {
+        timeMs: budget,
+        opponentLevel: oppLevel,
+        shouldCancel: isCancelled,
+        onProgress(partial) {
+          if (isCancelled() || !partial || !partial.length) return;
+          evalResults = partial;
+          updateStatus();
+          renderBoard();
+        }
       })
-      .catch(() => {
-        if (seq !== evalSeq) return;
-        evalLoading = false;
-        evalOn = false;
-        showToast(t('katagoLoadFailed'), el.evalBtn);
-        updateStatus();
-        renderBoard();
-      });
+        .then(res => {
+          if (isCancelled()) return;
+          evalLoading = false;
+          evalResults = res || [];
+          updateStatus();
+          renderBoard();
+        })
+        .catch(() => {
+          if (seq !== evalSeq) return;
+          evalLoading = false;
+          evalOn = false;
+          showToast(t('katagoLoadFailed'), el.evalBtn);
+          updateStatus();
+          renderBoard();
+        });
+    }, 24);
   }
 
   function renderAll() {
-    refreshEval();
+    cancelEval();
+    evalResults = [];
+    const willEval = evalOn && state.status === 'playing' && !aiThinking && canUseEval() && !(mode === 'ai' && state.turn !== humanColor);
+    evalLoading = willEval;
     updateStatus();
     if (mode === 'study') renderStudyBar();
     else if (mode === 'setup') updateSetupUI();
     else renderMoveLog();
     renderBoard();
+    if (willEval) refreshEval();
   }
 
   function cancelAI() {
@@ -550,6 +581,7 @@
   function triggerAI() {
     if (mode !== 'ai' || state.status !== 'playing') return;
     if (state.turn === humanColor) return;
+    cancelEval();
     cancelAI();
     const seq = aiSeq;
     aiThinking = true;

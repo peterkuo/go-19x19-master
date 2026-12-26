@@ -304,11 +304,14 @@ const GoAI = (() => {
     return wrapped;
   }
 
-  // Deterministic KataGo PUCT Neural MCTS (async WebGPU-native when available, CPU fallback otherwise)
-  async function runNeuralMCTSAsync(state, numEvals, maxTimeMs = 1200) {
+  // Deterministic KataGo PUCT Neural MCTS with cooperative cancellation & progressive root preview
+  async function runNeuralMCTSAsync(state, numEvals, maxTimeMs = 1200, opts = null) {
     const t0 = Date.now();
+    const shouldCancel = opts && typeof opts.shouldCancel === 'function' ? opts.shouldCancel : null;
+    const onProgress = opts && typeof opts.onProgress === 'function' ? opts.onProgress : null;
     const rootOut = await Net.evaluateAsync(E, state);
     cacheOwnership(state, rootOut);
+    if (shouldCancel && shouldCancel()) return { rootOut, candidates: [] };
 
     const root = {
       move: PASS, parent: null, visits: 1,
@@ -336,9 +339,31 @@ const GoAI = (() => {
       });
     }
 
+    const buildCandidates = () => root.children
+      .map(c => ({
+        idx: c.move,
+        r: c.move === PASS ? -1 : Math.floor(c.move / SIZE),
+        c: c.move === PASS ? -1 : c.move % SIZE,
+        pass: c.move === PASS,
+        visits: c.visits,
+        prior: c.prior,
+        winRate: c.visits > 0 ? (c.valueSum / c.visits) : rootOut.winRate,
+        scoreDiff: c.visits > 0 ? Math.round((c.scoreSum / c.visits) * 10) / 10 : rootOut.scoreLead
+      }))
+      .sort((a, b) => b.visits - a.visits || b.prior - a.prior || a.idx - b.idx);
+
+    // Immediately report root neural-net top moves so Evaluate badges appear without waiting!
+    if (onProgress && numEvals > 1) {
+      onProgress(buildCandidates());
+    }
+
     const C_PUCT = 1.25;
     for (let iter = 1; iter < numEvals; iter++) {
+      if (shouldCancel && shouldCancel()) break;
       if (maxTimeMs && Date.now() - t0 >= maxTimeMs) break;
+      // Yield to browser paint/input between neural evaluations so clicks never stall
+      await new Promise(r => setTimeout(r, 0));
+      if (shouldCancel && shouldCancel()) break;
       const simState = E.cloneState(state);
       let node = root;
 
@@ -390,20 +415,7 @@ const GoAI = (() => {
       }
     }
 
-    const candidates = root.children
-      .map(c => ({
-        idx: c.move,
-        r: c.move === PASS ? -1 : Math.floor(c.move / SIZE),
-        c: c.move === PASS ? -1 : c.move % SIZE,
-        pass: c.move === PASS,
-        visits: c.visits,
-        prior: c.prior,
-        winRate: c.visits > 0 ? (c.valueSum / c.visits) : rootOut.winRate,
-        scoreDiff: c.visits > 0 ? Math.round((c.scoreSum / c.visits) * 10) / 10 : rootOut.scoreLead
-      }))
-      .sort((a, b) => b.visits - a.visits || b.prior - a.prior || a.idx - b.idx);
-
-    return { rootOut, candidates };
+    return { rootOut, candidates: buildCandidates() };
   }
 
   function chooseMove(state, level = 3, opts) {
@@ -446,15 +458,19 @@ const GoAI = (() => {
       const o = opts || {};
       const oppLevel = o.opponentLevel || 6;
       const evals = activeBackend === 'webgpu'
-        ? (o.timeMs >= 800 ? 16 : o.timeMs >= 400 ? 8 : 4)
-        : (o.timeMs >= 800 ? 5 : o.timeMs >= 400 ? 3 : 2);
-      const { candidates } = await runNeuralMCTSAsync(state, evals, o.timeMs || 1200);
-      return candidates.slice(0, topK).map(c => ({
+        ? (o.timeMs >= 800 ? 6 : o.timeMs >= 400 ? 3 : 1)
+        : (o.timeMs >= 800 ? 3 : o.timeMs >= 400 ? 2 : 1);
+      const mapCands = list => list.slice(0, topK).map(c => ({
         idx: c.idx, r: c.r, c: c.c, pass: c.pass, visits: c.visits,
         rawWinRate: c.winRate,
         winRate: Lite.adjustWinRateForOpponent(c.winRate, oppLevel),
         scoreDiff: c.scoreDiff
       }));
+      const { candidates } = await runNeuralMCTSAsync(state, evals, o.timeMs || 900, {
+        shouldCancel: o.shouldCancel,
+        onProgress: typeof o.onProgress === 'function' ? (cands => o.onProgress(mapCands(cands))) : null
+      });
+      return mapCands(candidates);
     } catch (err) {
       console.warn('KataGo eval fallback to Lite:', err);
       return Lite.evaluateMoves(state, topK, opts);
