@@ -7,12 +7,19 @@
   - L1–L5 承繼已校準輕量引擎（`lite-ai.js`），L6 與「◎ 評估」全火力跑 KataGo PUCT MCTS。
 
 ## 單檔離線版、封存與授權
-- 目前版本：**`v010`**，正式網址：`https://peterkuo.github.io/go-19x19-master/`。
+- 目前版本：**`v011`**，正式網址：`https://peterkuo.github.io/go-19x19-master/`。
 - `offline.html` 僅內嵌輕量 `b6c96` 並保留本機 `.fp16.bin` 選檔載入，不硬塞 45 MB Base64。
 - 歷史封存：`history/index.json`（含 `v009` 與 `v001` 封存，發布時由 `tools/publish.mjs` 自動封存前一正式版）。
 - 授權：MIT License（KataGo 程式碼與權重完整聲明見 `vendor/katago/NOTICE.txt`）。
 
-## 本輪（`v010`）共通規範提案 `R106` 體檢與修繕
+## 本輪（`v011`）Wave 2 對齊紀錄（原地修繕，遵守 R175 零觸動 KataGo／引擎）
+- 依 `R175` **未執行舊版 `sync-ui.mjs`**，完整保留 `ai.js`、`lite-ai.js`、`vendor/katago/`、`engine.js`、`pvp.js`、`classics.js` 與全部 R106 猜招防洩題／提示／深度設定。
+- **修復手機頂列破版（`board-topbar-tall: 77px > 56px`）與 `stability-lint` 0 error / 0 warn**：將 `<select id="language">` 移入 `#helpDialog` `.prefs-box`（R100），改採手機直向 5 層 Flex（`.topbar ≤ 52px`、`.board-stage { flex: 0 0 auto; }`、`#moveLog` `order: 4`、`#playBar` 貼底 `44px–56px`）；`#helpDialog` footer 補精確 `href="https://peterkuo.github.io/webApps/"` 與 `verify.mjs`/`history.mjs` 精確白名單（R110）；`t(key)` 改安全 fallback `''`（R095）。
+- **R163 護眼背景與功能區配色**：6 組校準預設色票＋自訂 `<input type="color">`（WCAG 亮度推導，持久化至 `go-19x19-master.prefs`，深色同步轉暗彈窗／橫幅／確認條與微降棋盤亮度），於 `locales.js` 以 `r163Overrides`＋`r163LangFix` 補齊 18 語系。
+- **v2 體驗檢查**：新增 `#evalBar` 細長勝率條（0px 擠移，猜招時隱藏）與 `?` 勝率依據說明。
+- **驗收結果（`v011`）**：重建 `offline.html`、`verify.mjs` **11/11 PASS**、`stability-lint` **0 error / 0 warn**、`stability-smoke` **8/8 gates PASS**。
+
+## 前輪（`v010`）共通規範提案 `R106` 體檢與修繕
 1. **猜招防洩題＋兩段式提示（`index.html` + `style.css` + `app.js` + `locales.js`）**：
    - 進入猜著練習（`studyGuessMode`）時自動停止自動播放、暫停並清除 AI 評估建議點／勝率／領地疊加並鎖定 `#studyEvalBtn`（同步於 `#studyMoves` 遮罩尚未猜到的後續手數為 `?` 且禁用點擊）；退出猜著、`從此接手` 或換局／切模式時自動恢復先前開啟的評估狀態。
    - 新增 `#studyHintBtn`（「💡 提示」）：第 1 下標示 3×3 九宮分區＋線位提示（`studyHintStage1` + 棋盤虛線區塊框，不居中暴露精確座標）；第 2 下標示正解落點座標與醒目標記（`studyHintStage2` + 橘色光圈）；提示另計使用次數（`studyHintCount`）並將已使用提示或已猜錯之手排除於純命中率計算（`studyGuessPureHits / studyGuessPlies`），不灌水純命中率。

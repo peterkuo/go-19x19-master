@@ -45,6 +45,8 @@
     pvpDeclineBtn: $('pvpDeclineBtn'),
     moveLog: $('moveLog'),
     boardWrap: $('boardWrap'),
+    evalBar: $('evalBar'),
+    evalBarFill: $('evalBarFill'),
     boardSvg: $('boardSvg'),
     boardLoupe: $('boardLoupe'),
     loupeSvg: $('loupeSvg'),
@@ -173,7 +175,72 @@
   let defaultRule = E.DEFAULT_RULE;
   let defaultKomi = E.DEFAULT_KOMI;
   let touchConfirmOn = true;
+  let bgTheme = 'warm';
+  let bgCustom = '#f4f1e8';
   let pendingTouchIdx = -1;
+
+  // R163 eye-care background presets & WCAG luminance derivation
+  const BG_PRESETS = {
+    warm: { bg: '#f4f1e8', surface: '#fbf9f3', surface2: '#ece7da', ink: '#2c2a26', muted: '#5f5b52', line: '#dad4c5', accent: '#38574a', accentInk: '#f7f5ee', danger: '#9f352b', dark: false },
+    parchment: { bg: '#dfd9cb', surface: '#e8e2d5', surface2: '#d5cebe', ink: '#27231e', muted: '#524b41', line: '#c4bba8', accent: '#355245', accentInk: '#ffffff', danger: '#9b2c23', dark: false },
+    sage: { bg: '#d3dfd4', surface: '#dfe9e0', surface2: '#c8d6c9', ink: '#1e2820', muted: '#465448', line: '#b4c6b6', accent: '#2c5540', accentInk: '#ffffff', danger: '#9b2c23', dark: false },
+    slate: { bg: '#d4dce3', surface: '#e0e7ed', surface2: '#c8d2dc', ink: '#1d252d', muted: '#47535f', line: '#b2beca', accent: '#2b4f6e', accentInk: '#ffffff', danger: '#9b2c23', dark: false },
+    walnut: { bg: '#231f1b', surface: '#2e2923', surface2: '#3a332b', ink: '#f3ece0', muted: '#c2b6a3', line: '#4d443a', accent: '#7da68d', accentInk: '#141c17', danger: '#e06c62', dark: true },
+    charcoal: { bg: '#161918', surface: '#202523', surface2: '#2a312e', ink: '#eef1ed', muted: '#b1bbb5', line: '#3b4440', accent: '#7bb396', accentInk: '#111814', danger: '#e06c62', dark: true }
+  };
+  function hexToRgb(hex) {
+    const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || ''));
+    if (!m) return null;
+    const n = parseInt(m[1], 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  }
+  function rgbToHex(r, g, b) {
+    const c = v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0');
+    return '#' + c(r) + c(g) + c(b);
+  }
+  function relLum([r, g, b]) {
+    const f = c => { const s = c / 255; return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4); };
+    return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+  }
+  function deriveCustomPalette(hex) {
+    const rgb = hexToRgb(hex) || [244, 241, 232];
+    const dark = relLum(rgb) < 0.32;
+    const sh = d => rgbToHex(rgb[0] + d, rgb[1] + d, rgb[2] + d);
+    return {
+      bg: rgbToHex(...rgb),
+      surface: sh(dark ? 14 : 11),
+      surface2: sh(dark ? 26 : -14),
+      ink: dark ? '#f2f0eb' : '#1f1d1a',
+      muted: dark ? '#c2beb5' : '#4a4640',
+      line: sh(dark ? 44 : -32),
+      accent: dark ? '#7cb396' : '#2f5242',
+      accentInk: dark ? '#101814' : '#ffffff',
+      danger: dark ? '#e06c62' : '#9f352b',
+      dark
+    };
+  }
+  function applyBgTheme(key, customHex) {
+    const p = key === 'custom' ? deriveCustomPalette(customHex) : (BG_PRESETS[key] || BG_PRESETS.warm);
+    const rs = document.documentElement.style;
+    rs.setProperty('--bg', p.bg);
+    rs.setProperty('--surface', p.surface);
+    rs.setProperty('--surface-2', p.surface2);
+    rs.setProperty('--ink', p.ink);
+    rs.setProperty('--muted', p.muted);
+    rs.setProperty('--line', p.line);
+    rs.setProperty('--border', p.line);
+    rs.setProperty('--accent', p.accent);
+    rs.setProperty('--accent-ink', p.accentInk);
+    rs.setProperty('--danger', p.danger);
+    document.body.dataset.bgDark = p.dark ? '1' : '0';
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', p.bg);
+    const picker = $('bgColorPicker');
+    if (picker) picker.value = key === 'custom' ? p.bg : (BG_PRESETS[key]?.bg || '#f4f1e8');
+    document.querySelectorAll('.bg-swatch').forEach(btn => {
+      btn.setAttribute('aria-checked', String(btn.dataset.bgTheme === key));
+    });
+  }
   let touchDragging = false;
   let pendingUndoProposal = false;
   let evalStrength = 'deep';
@@ -258,7 +325,9 @@
         rule: defaultRule,
         komi: defaultKomi,
         evalStrength,
-        touchConfirm: touchConfirmOn
+        touchConfirm: touchConfirmOn,
+        bgTheme,
+        bgCustom
       }));
     } catch {}
   }
@@ -290,7 +359,7 @@
   // Translation helper
   function t(key, vars) {
     const dict = messages[lang] || messages.en;
-    let s = dict[key] || messages.en[key] || key;
+    let s = dict[key] || messages.en[key] || '';
     if (vars) {
       for (const [k, v] of Object.entries(vars)) {
         s = s.replaceAll('{' + k + '}', String(v));
@@ -898,7 +967,21 @@
       svgEl('line', { x1: px, y1: PAD, x2: px, y2: PAD + 18 * STEP, stroke: 'rgba(56,87,74,0.38)', 'stroke-width': 1.2, 'stroke-dasharray': '4 3', 'pointer-events': 'none' }, svg);
     }
 
-    // Evaluate overlay badges
+    // Evaluate overlay badges & zero-shift evalBar
+    if (el.evalBar && el.evalBarFill) {
+      const showBar = evalOn && evalResults.length > 0 && state.status === 'playing' && !(mode === 'study' && studyGuessMode);
+      if (!showBar) {
+        el.evalBar.hidden = true;
+      } else {
+        const bestRate = Math.max(0.02, Math.min(0.98, state.turn === E.BLACK ? evalResults[0].winRate : 1 - evalResults[0].winRate));
+        const pct = Math.round(bestRate * 100);
+        const isDesktop = window.matchMedia && window.matchMedia('(min-width: 860px)').matches;
+        el.evalBarFill.style.width = isDesktop ? '100%' : pct + '%';
+        el.evalBarFill.style.height = isDesktop ? pct + '%' : '100%';
+        el.evalBar.title = `${t('evalBarLabel')}: ${t('black')} ${pct}%`;
+        el.evalBar.hidden = false;
+      }
+    }
     if (evalOn && evalResults.length > 0 && state.status === 'playing') {
       for (let i = 0; i < evalResults.length; i++) {
         const ev = evalResults[i];
@@ -1771,6 +1854,16 @@
       otherLink.textContent = t('otherApps');
     }
 
+    const swatchNames = { warm: 'bgWarm', parchment: 'bgParchment', sage: 'bgSage', slate: 'bgSlate', walnut: 'bgWalnut', charcoal: 'bgCharcoal' };
+    document.querySelectorAll('.bg-swatch').forEach(btn => {
+      const lbl = t(swatchNames[btn.dataset.bgTheme]);
+      if (lbl) { btn.title = lbl; btn.setAttribute('aria-label', lbl); }
+    });
+    const picker = $('bgColorPicker');
+    if (picker) picker.setAttribute('aria-label', t('bgCustom'));
+    if (el.evalBar) el.evalBar.setAttribute('aria-label', t('evalBarLabel') || t('evaluate'));
+    applyBgTheme(bgTheme, bgCustom);
+
     renderAll();
   }
 
@@ -1846,6 +1939,21 @@
     persistPrefs();
     if (!touchConfirmOn) clearTouchPending();
   });
+  document.querySelectorAll('.bg-swatch').forEach(btn => {
+    btn.addEventListener('click', () => {
+      bgTheme = btn.dataset.bgTheme || 'warm';
+      applyBgTheme(bgTheme, bgCustom);
+      persistPrefs();
+    });
+  });
+  if ($('bgColorPicker')) {
+    $('bgColorPicker').addEventListener('input', ev => {
+      bgCustom = ev.target.value;
+      bgTheme = 'custom';
+      applyBgTheme(bgTheme, bgCustom);
+      persistPrefs();
+    });
+  }
 
   el.levelSelect.addEventListener('change', () => {
     aiLevel = Number(el.levelSelect.value) || 2;
@@ -2388,7 +2496,10 @@
   const rawRule = (savedPrefs && typeof savedPrefs.rule === 'string') ? savedPrefs.rule : safeGet(RULE_KEY, E.DEFAULT_RULE);
   defaultRule = rawRule === 'japanese' ? 'japanese' : 'chinese';
   touchConfirmOn = (savedPrefs && typeof savedPrefs.touchConfirm === 'boolean') ? savedPrefs.touchConfirm : (safeGet(TOUCH_CONFIRM_KEY, '1') !== '0');
+  bgTheme = (savedPrefs && ['warm', 'parchment', 'sage', 'slate', 'walnut', 'charcoal', 'custom'].includes(savedPrefs.bgTheme)) ? savedPrefs.bgTheme : 'warm';
+  bgCustom = (savedPrefs && typeof savedPrefs.bgCustom === 'string' && /^#[0-9a-f]{6}$/i.test(savedPrefs.bgCustom)) ? savedPrefs.bgCustom : '#f4f1e8';
   el.touchConfirmToggle.checked = touchConfirmOn;
+  applyBgTheme(bgTheme, bgCustom);
   const rawKomi = (savedPrefs && Number.isFinite(Number(savedPrefs.komi))) ? Number(savedPrefs.komi) : Number(safeGet(KOMI_KEY, String(E.DEFAULT_KOMI)));
   defaultKomi = Number.isFinite(rawKomi) ? rawKomi : E.DEFAULT_KOMI;
   const rawEval = (savedPrefs && typeof savedPrefs.evalStrength === 'string') ? savedPrefs.evalStrength : safeGet(EVAL_STRENGTH_KEY, 'deep');

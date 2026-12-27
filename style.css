@@ -756,16 +756,71 @@ dialog::backdrop { background: rgba(25, 24, 20, 0.45); }
   #language { min-width: 118px; }
 }
 
-@media (max-width: 440px) {
-  .topbar { gap: 6px; }
-  .top-controls { width: 100%; justify-content: flex-end; gap: 5px; }
-  #levelSelect { flex: 1 1 0; min-width: 0; }
-  #language { flex: 0 1 7.2rem; min-width: 6.2rem; }
+@media (max-width: 859px) {
+  main {
+    display: flex;
+    flex-direction: column;
+    min-height: 100dvh;
+    gap: 6px;
+    padding: calc(env(safe-area-inset-top, 0px) + 6px)
+             max(8px, env(safe-area-inset-right, 0px))
+             max(10px, env(safe-area-inset-bottom, 0px))
+             max(8px, env(safe-area-inset-left, 0px));
+  }
+  .topbar {
+    order: 1;
+    flex: 0 0 auto;
+    flex-wrap: nowrap;
+    max-height: 52px;
+    gap: 6px;
+  }
+  .title-group { flex-wrap: nowrap; gap: 5px; overflow: hidden; }
+  .version-line { display: none; }
+  .top-controls { flex-shrink: 0; gap: 4px; }
+  #levelSelect { min-width: 0; max-width: 122px; padding: 0 6px; font-size: 0.8rem; }
+  .status-area { order: 2; flex: 0 0 auto; }
+  .board-stage { order: 3; flex: 0 0 auto; width: 100%; }
+  .move-log { order: 4; flex: 1 1 auto; min-height: 0; max-height: 140px; overflow-x: auto; overflow-y: hidden; }
+  #playBar, #setupBar, #studyBar { order: 5; flex: 0 0 auto; margin-top: auto; }
+  #playBar button { min-height: 44px; max-height: 56px; }
   .move-slot-go button { padding: 6px 4px; font-size: 0.8rem; gap: 3px; }
 }
 
 /* 19x19 Mobile Anti-Misclick Magnifier Loupe & Touch Confirm Bar */
 .board-wrap { position: relative; }
+.eval-bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: rgba(245, 242, 234, 0.9);
+  pointer-events: none;
+  z-index: 5;
+  overflow: hidden;
+  border-radius: 999px;
+}
+.eval-bar-fill {
+  height: 100%;
+  width: 50%;
+  background: #1d1e1c;
+  transition: width 220ms ease, height 220ms ease;
+}
+@media (min-width: 860px) {
+  .board-stage { padding-inline-start: 16px; }
+  .eval-bar {
+    top: 2%;
+    bottom: 2%;
+    left: -14px;
+    right: auto;
+    width: 10px;
+    height: auto;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+  }
+  .eval-bar-fill { width: 100%; height: 50%; }
+}
 .board-loupe {
   position: absolute;
   width: 124px;
@@ -846,9 +901,52 @@ dialog::backdrop { background: rgba(25, 24, 20, 0.45); }
   font-weight: 600;
 }
 .toggle-row input { width: 20px; height: 20px; accent-color: var(--accent); }
+.help-setting-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.help-setting-stack > span { font-size: 0.9rem; font-weight: 600; }
+.bg-theme-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; width: 100%; }
+.bg-swatches { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.bg-swatch {
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
+  min-height: 34px;
+  padding: 0;
+  border-radius: 999px;
+  border: 2px solid var(--line);
+  cursor: pointer;
+}
+.bg-swatch[aria-checked="true"] { outline: 2.5px solid var(--accent); outline-offset: 2px; }
+.bg-custom-label { display: inline-flex; align-items: center; }
+#bgColorPicker {
+  width: 38px;
+  height: 34px;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  cursor: pointer;
+}
+.eval-basis-note { font-size: 0.8rem; color: var(--muted); margin: 8px 0 0; }
+.help-footer-links { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
 .other-apps { margin-top: 8px; }
 .other-apps a { color: var(--accent); font-weight: 600; text-decoration: none; }
 .mini-pill[aria-pressed='true'] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+
+/* R163 Dark mode surface & contrast sync */
+body[data-bg-dark="1"] #boardSvg { filter: brightness(0.93); }
+body[data-bg-dark="1"] dialog { border: 1px solid var(--line); box-shadow: 0 18px 44px rgba(0, 0, 0, 0.55); }
+body[data-bg-dark="1"] .export-pair-card { background: #23342c; border-color: #3f5f4f; }
+body[data-bg-dark="1"] .qr-box { background: #f7f5ee; }
+body[data-bg-dark="1"] .touch-confirm-bar { background: var(--surface); color: var(--ink); }
+body[data-bg-dark="1"] .error-escape-bar { background: #3b2422; border-color: #7d4540; color: var(--ink); }
 
 /* KataGo WebGPU Weight Progress & Cache Manager */
 .katago-bar {
