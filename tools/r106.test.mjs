@@ -31,9 +31,8 @@ const MIME_TYPES = {
 function findBrowser() {
   const candidates = process.platform === 'win32'
     ? [
-        'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
-        'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe',
-        'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe'
+        'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+        'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe'
       ]
     : ['/usr/bin/microsoft-edge', '/usr/bin/google-chrome', '/usr/bin/chromium'];
   return candidates.find(p => existsSync(p)) || null;
@@ -107,7 +106,7 @@ test('R106-(1)(5): headless browser E2E for Lv.2 default + persistence, guess an
   const portFile = join(profileDir, 'DevToolsActivePort');
   const proc = spawn(exe, [
     '--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check',
-    '--disable-extensions', '--disable-background-networking', '--disable-features=msEdgeStartupBoost',
+    '--disable-extensions', '--disable-background-networking',
     '--remote-debugging-port=0', `--user-data-dir=${profileDir}`, url
   ], { stdio: ['ignore', 'ignore', 'pipe'], windowsHide: true });
 
