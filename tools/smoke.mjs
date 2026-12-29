@@ -93,6 +93,7 @@ async function runBrowserSmoke() {
       if (vp.name === 'desktop') {
         const lv = await page.evaluate(() => document.querySelector('#levelSelect')?.value);
         if (lv !== '2') failures.push(`[${vp.name}] default level expected 2, got ${lv}`);
+        await page.click('#menuBtn');
         await page.click('#studyLibraryBtn');
         await page.click('#studyList .menu-item');
         await page.click('#studyEvalBtn');
