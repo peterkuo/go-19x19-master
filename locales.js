@@ -349,7 +349,8 @@ const overrides = {
     installApple: '用 Safari 開啟後點「分享」→「加入主畫面」，開啟「打開為網頁 App」。',
     installAndroid: '用 Chrome 開啟後點選單 →「安裝應用程式」或「加到主畫面」。',
     otherApps: '查看 TaiOne 的其他應用程式 ↗',
-    author: '由 TaiOne 製作 · MIT 授權'
+    author: "TaiOne，諧音「臺灣」。希望你喜歡這些小工具，也因此多喜歡臺灣一點。",
+    feedback: "回報問題／建議／敲碗"
   },
   'zh-CN': {
     autoLang: '自动检测',
@@ -522,7 +523,8 @@ const overrides = {
     installApple: '在 Safari 中点“分享”→“添加到主屏幕”，开启“作为 Web App 打开”。',
     installAndroid: '在 Chrome 中点菜单 →“安装应用”或“添加到主屏幕”。',
     otherApps: '查看 TaiOne 的其他应用 ↗',
-    author: '由 TaiOne 制作 · MIT 许可'
+    author: "TaiOne，谐音“台湾”。希望你喜欢这些小工具，也因此多喜欢台湾一点。",
+    feedback: "反馈问题／建议／许愿"
   },
   ja: {
     autoLang: '自動検出', appTitle: '19路囲碁', help: 'ヘルプ', share: '共有',
@@ -533,7 +535,9 @@ const overrides = {
     updates: 'ホーム画面版は上の「更新を確認してインストール」を押した時のみ更新されます。',
     downloadHelp: 'このバージョンの単体オフライン HTML を保存します（Ctrl+S / ⌘S）。',
     fixedVersion: 'オフライン単体 HTML 版です。オンラインでも自動更新されません。',
-    otherApps: 'TaiOne の他のアプリを見る ↗'
+    otherApps: 'TaiOne の他のアプリを見る ↗',
+    author: "TaiOne は「台湾」と響きが似ています。この小さなツールを気に入って、台湾のことも少し好きになってくれたらうれしいです。",
+    feedback: "不具合報告・ご提案・リクエスト"
   },
   ko: {
     autoLang: '자동 감지', appTitle: '19×19 바둑', help: '도움말', share: '공유',
@@ -544,7 +548,9 @@ const overrides = {
     updates: '설치된 앱은 위의 "업데이트 확인 및 설치"를 눌렀을 때만 업데이트됩니다.',
     downloadHelp: '현재 버전의 오프라인 단일 HTML 파일을 저장합니다 (Ctrl+S / ⌘S).',
     fixedVersion: '오프라인 단일 HTML 파일입니다. 온라인에서도 자동 업데이트되지 않습니다.',
-    otherApps: 'TaiOne의 다른 앱 보기 ↗'
+    otherApps: 'TaiOne의 다른 앱 보기 ↗',
+    author: "TaiOne은 대만의 영어 이름인 Taiwan과 발음이 비슷해요. 이 작은 도구들이 마음에 드셨다면 대만도 조금 더 좋아해 주시면 좋겠어요.",
+    feedback: "문제 신고 / 제안 / 새 앱 요청"
   },
   es: {
     autoLang: 'Auto', appTitle: 'Go 19×19', help: 'Ayuda', share: 'Compartir',
@@ -553,7 +559,9 @@ const overrides = {
     updates: 'Las actualizaciones solo se instalan al pulsar "Buscar e instalar actualizaciones".',
     downloadHelp: 'Guarda una copia HTML sin conexión de esta versión (Ctrl+S / ⌘S).',
     fixedVersion: 'Copia HTML independiente sin conexión. Fija en esta versión.',
-    otherApps: 'Ver más apps de TaiOne ↗'
+    otherApps: 'Ver más apps de TaiOne ↗',
+    author: "TaiOne suena a Taiwán. Si te gustan estas pequeñas herramientas, espero que también le tomes un poco más de cariño a Taiwán.",
+    feedback: "Reportar problema / sugerencia / idea"
   },
   pt: {
     autoLang: 'Auto', appTitle: 'Go 19×19', help: 'Ajuda', share: 'Compartilhar',
@@ -562,7 +570,9 @@ const overrides = {
     updates: 'As atualizações só são instaladas ao tocar em "Verificar e instalar atualizações".',
     downloadHelp: 'Salva uma cópia HTML offline desta versão (Ctrl+S / ⌘S).',
     fixedVersion: 'Cópia HTML offline independente. Fixa nesta versão.',
-    otherApps: 'Ver mais apps de TaiOne ↗'
+    otherApps: 'Ver mais apps de TaiOne ↗',
+    author: "TaiOne soa como Taiwan. Se você gostar destas pequenas ferramentas, espero que goste um pouquinho mais de Taiwan também.",
+    feedback: "Relatar problema / sugestão / ideia"
   },
   fr: {
     autoLang: 'Auto', appTitle: 'Go 19×19', help: 'Aide', share: 'Partager',
@@ -571,7 +581,9 @@ const overrides = {
     updates: 'Les mises à jour ne s’installent qu’en cliquant sur « Vérifier et installer les mises à jour ».',
     downloadHelp: 'Enregistre une copie HTML hors ligne autonome (Ctrl+S / ⌘S).',
     fixedVersion: 'Copie HTML autonome hors ligne. Figée à cette version.',
-    otherApps: 'Voir d’autres applis de TaiOne ↗'
+    otherApps: 'Voir d’autres applis de TaiOne ↗',
+    author: "TaiOne se prononce presque comme Taïwan. Si ces petits outils vous plaisent, j’espère qu’ils vous feront aimer Taïwan un peu plus.",
+    feedback: "Signaler un bug / suggestion / idée"
   },
   de: {
     autoLang: 'Auto', appTitle: '19×19 Go', help: 'Hilfe', share: 'Teilen',
@@ -580,7 +592,9 @@ const overrides = {
     updates: 'Updates werden nur über „Nach Updates suchen und installieren“ installiert.',
     downloadHelp: 'Speichert eine eigenständige Offline-HTML-Kopie dieser Version (Ctrl+S / ⌘S).',
     fixedVersion: 'Eigenständige Offline-HTML-Datei. Fest auf dieser Version.',
-    otherApps: 'Weitere Apps von TaiOne ansehen ↗'
+    otherApps: 'Weitere Apps von TaiOne ansehen ↗',
+    author: "TaiOne klingt wie Taiwan. Wenn dir diese kleinen Helfer gefallen, hoffe ich, dass dir auch Taiwan ein wenig mehr ans Herz wächst.",
+    feedback: "Problem melden / Vorschlag / Wunsch"
   },
   it: {
     autoLang: 'Auto', appTitle: 'Go 19×19', help: 'Aiuto', share: 'Condividi',
@@ -589,7 +603,9 @@ const overrides = {
     updates: 'Gli aggiornamenti vengono installati solo premendo "Controlla e installa aggiornamenti".',
     downloadHelp: 'Salva una copia HTML offline autonoma di questa versione (Ctrl+S / ⌘S).',
     fixedVersion: 'Copia HTML offline autonoma. Fissa a questa versione.',
-    otherApps: 'Vedi altre app di TaiOne ↗'
+    otherApps: 'Vedi altre app di TaiOne ↗',
+    author: "TaiOne suona come Taiwan. Se questi piccoli strumenti ti piacciono, spero che ti facciano amare un po’ di più anche Taiwan.",
+    feedback: "Segnala problema / suggerimento / idea"
   },
   ru: {
     autoLang: 'Авто', appTitle: 'Го 19×19', help: 'Справка', share: 'Поделиться',
@@ -598,7 +614,9 @@ const overrides = {
     updates: 'Обновления устанавливаются только по кнопке «Проверить и установить обновления».',
     downloadHelp: 'Сохраняет автономную офлайн-копию HTML этой версии (Ctrl+S / ⌘S).',
     fixedVersion: 'Автономный офлайн-файл HTML. Зафиксирован на этой версии.',
-    otherApps: 'Другие приложения TaiOne ↗'
+    otherApps: 'Другие приложения TaiOne ↗',
+    author: "TaiOne созвучно слову «Тайвань». Надеюсь, если вам понравятся эти маленькие инструменты, Тайвань тоже станет вам чуточку ближе.",
+    feedback: "Сообщить о проблеме / идея / пожелание"
   },
   tr: {
     autoLang: 'Otomatik', appTitle: '19×19 Go', help: 'Yardım', share: 'Paylaş',
@@ -607,7 +625,9 @@ const overrides = {
     updates: 'Güncellemeler yalnızca "Güncellemeleri kontrol et ve yükle" düğmesine basıldığında yüklenir.',
     downloadHelp: 'Bu sürümün çevrimdışı tek dosya HTML kopyasını kaydeder (Ctrl+S / ⌘S).',
     fixedVersion: 'Çevrimdışı tek dosya HTML kopyası. Bu sürümde sabittir.',
-    otherApps: 'TaiOne uygulamalarını gör ↗'
+    otherApps: 'TaiOne uygulamalarını gör ↗',
+    author: "TaiOne, Tayvan gibi okunuyor. Umarım bu küçük araçları beğenir ve Tayvan’ı da biraz daha seversiniz.",
+    feedback: "Sorun bildir / öneri / yeni uygulama isteği"
   },
   ar: {
     autoLang: 'تلقائي', appTitle: 'غو 19×19', help: 'مساعدة', share: 'مشاركة',
@@ -616,7 +636,9 @@ const overrides = {
     updates: 'يتم تثبيت التحديثات فقط عند الضغط على "التحقق من التحديثات والتثبيت".',
     downloadHelp: 'يحفظ نسخة HTML مستقلة تعمل دون إنترنت (Ctrl+S / ⌘S).',
     fixedVersion: 'نسخة HTML مستقلة دون إنترنت. ثابتة عند هذا الإصدار.',
-    otherApps: 'عرض تطبيقات TaiOne الأخرى ↗'
+    otherApps: 'عرض تطبيقات TaiOne الأخرى ↗',
+    author: "يُشبه نطق TaiOne اسم تايوان. إذا أعجبتك هذه الأدوات الصغيرة، فأتمنى أن تحبّ تايوان أكثر قليلًا أيضًا.",
+    feedback: "الإبلاغ عن مشكلة / اقتراح / أمنية"
   },
   hi: {
     autoLang: 'स्वतः', appTitle: '19×19 गो', help: 'सहायता', share: 'साझा करें',
@@ -625,7 +647,9 @@ const overrides = {
     updates: 'अपडेट केवल ऊपर "अपडेट जांचें और इंस्टॉल करें" दबाने पर ही इंस्टॉल होते हैं।',
     downloadHelp: 'इस संस्करण की ऑफ़लाइन HTML प्रति सहेजता है (Ctrl+S / ⌘S)।',
     fixedVersion: 'यह ऑफ़लाइन एकल-फ़ाइल HTML संस्करण है।',
-    otherApps: 'TaiOne के अन्य ऐप देखें ↗'
+    otherApps: 'TaiOne के अन्य ऐप देखें ↗',
+    author: "TaiOne सुनने में ताइवान जैसा लगता है। उम्मीद है कि अगर आपको ये छोटे-छोटे टूल पसंद आएँ, तो ताइवान भी थोड़ा और प्यारा लगेगा।",
+    feedback: "समस्या रिपोर्ट / सुझाव / नए ऐप का अनुरोध"
   },
   bn: {
     autoLang: 'স্বয়ংক্রিয়', appTitle: '১৯×১৯ গো', help: 'সাহায্য', share: 'শেয়ার',
@@ -634,7 +658,9 @@ const overrides = {
     updates: 'আপডেট শুধুমাত্র "আপডেট পরীক্ষা ও ইনস্টল করুন" বোতামে ক্লিক করলেই ইনস্টল হয়।',
     downloadHelp: 'এই সংস্করণের একটি অফলাইন HTML কপি সংরক্ষণ করে (Ctrl+S / ⌘S)।',
     fixedVersion: 'এটি একটি অফলাইন একক-ফাইল HTML সংস্করণ।',
-    otherApps: 'TaiOne-এর আরও অ্যাপ দেখুন ↗'
+    otherApps: 'TaiOne-এর আরও অ্যাপ দেখুন ↗',
+    author: "TaiOne নামটি শুনতে তাইওয়ানের মতো। আশা করি এই ছোট ছোট টুলগুলো আপনার ভালো লাগলে তাইওয়ানকেও আরেকটু বেশি ভালো লাগবে।",
+    feedback: "সমস্যা জানান / পরামর্শ / নতুন অ্যাপের অনুরোধ"
   },
   id: {
     autoLang: 'Otomatis', appTitle: 'Go 19×19', help: 'Bantuan', share: 'Bagikan',
@@ -643,7 +669,9 @@ const overrides = {
     updates: 'Pembaruan hanya dipasang saat Anda menekan "Periksa dan pasang pembaruan".',
     downloadHelp: 'Menyimpan salinan HTML luring mandiri versi ini (Ctrl+S / ⌘S).',
     fixedVersion: 'Salinan HTML luring mandiri. Tetap pada versi ini.',
-    otherApps: 'Lihat aplikasi TaiOne lainnya ↗'
+    otherApps: 'Lihat aplikasi TaiOne lainnya ↗',
+    author: "TaiOne terdengar seperti Taiwan. Jika Anda menyukai alat-alat kecil ini, semoga Anda juga makin menyukai Taiwan.",
+    feedback: "Laporkan masalah / saran / ide aplikasi"
   },
   vi: {
     autoLang: 'Tự động', appTitle: 'Cờ Vây 19×19', help: 'Trợ giúp', share: 'Chia sẻ',
@@ -652,7 +680,9 @@ const overrides = {
     updates: 'Bản cập nhật chỉ được cài đặt khi bạn nhấn "Kiểm tra và cài đặt cập nhật".',
     downloadHelp: 'Lưu bản sao HTML ngoại tuyến độc lập của phiên bản này (Ctrl+S / ⌘S).',
     fixedVersion: 'Bản sao HTML ngoại tuyến độc lập. Cố định ở phiên bản này.',
-    otherApps: 'Xem thêm ứng dụng của TaiOne ↗'
+    otherApps: 'Xem thêm ứng dụng của TaiOne ↗',
+    author: "TaiOne nghe gần giống Taiwan, tên tiếng Anh của Đài Loan. Nếu bạn thích những công cụ nhỏ này, hy vọng bạn cũng sẽ yêu Đài Loan thêm một chút.",
+    feedback: "Báo lỗi / góp ý / đề xuất ứng dụng"
   },
   th: {
     autoLang: 'อัตโนมัติ', appTitle: 'โกะ 19×19', help: 'ช่วยเหลือ', share: 'แชร์',
@@ -661,7 +691,9 @@ const overrides = {
     updates: 'การอัปเดตจะติดตั้งเมื่อคุณกด "ตรวจสอบและติดตั้งอัปเดต" เท่านั้น',
     downloadHelp: 'บันทึกไฟล์ HTML ออฟไลน์แบบเดี่ยวของเวอร์ชันนี้ (Ctrl+S / ⌘S)',
     fixedVersion: 'ไฟล์ HTML ออฟไลน์แบบเดี่ยว คงที่ตามเวอร์ชันนี้',
-    otherApps: 'ดูแอปอื่นของ TaiOne ↗'
+    otherApps: 'ดูแอปอื่นของ TaiOne ↗',
+    author: "TaiOne ออกเสียงคล้ายกับคำว่าไต้หวัน ถ้าคุณชอบเครื่องมือเล็ก ๆ เหล่านี้ ก็หวังว่าคุณจะชอบไต้หวันมากขึ้นอีกนิดด้วย",
+    feedback: "แจ้งปัญหา / ข้อเสนอแนะ / ขอแอปใหม่"
   }
 };
 
@@ -684,7 +716,9 @@ const extra19 = {
     "pvpUndoWaiting": "Undo request sent — waiting for opponent…",
     "pvpUndoDeclined": "Opponent declined Undo.",
     "touchConfirmLabel": "Confirm move on touch (19×19)",
-    "otherApps": "View more apps by TaiOne ↗"
+    "otherApps": "View more apps by TaiOne ↗",
+    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "feedback": "Report issue / suggestion / wish"
   },
   "zh-TW": {
     "ruleLabel": "規則",
@@ -698,7 +732,9 @@ const extra19 = {
     "pvpUndoWaiting": "已送出悔棋請求，等待對方同意…",
     "pvpUndoDeclined": "對方拒絕悔棋。",
     "touchConfirmLabel": "觸控落子放大確認（19路防誤觸）",
-    "otherApps": "查看 TaiOne 的其他應用程式 ↗"
+    "otherApps": "查看 TaiOne 的其他應用程式 ↗",
+    "author": "TaiOne，諧音「臺灣」。希望你喜歡這些小工具，也因此多喜歡臺灣一點。",
+    "feedback": "回報問題／建議／敲碗"
   },
   "zh-CN": {
     "ruleLabel": "规则",
@@ -712,7 +748,9 @@ const extra19 = {
     "pvpUndoWaiting": "已发送悔棋请求，等待对方同意…",
     "pvpUndoDeclined": "对方拒绝悔棋。",
     "touchConfirmLabel": "触控落子放大确认（19路防误触）",
-    "otherApps": "查看 TaiOne 的其他应用 ↗"
+    "otherApps": "查看 TaiOne 的其他应用 ↗",
+    "author": "TaiOne，谐音“台湾”。希望你喜欢这些小工具，也因此多喜欢台湾一点。",
+    "feedback": "反馈问题／建议／许愿"
   },
   "ja": {
     "ruleLabel": "ルール",
@@ -726,7 +764,9 @@ const extra19 = {
     "pvpUndoWaiting": "待ったを送信しました…",
     "pvpUndoDeclined": "相手が待ったを拒否しました。",
     "touchConfirmLabel": "タッチ拡大確認（19路誤操作防止）",
-    "otherApps": "TaiOne の他のアプリを見る ↗"
+    "otherApps": "TaiOne の他のアプリを見る ↗",
+    "author": "TaiOne は「台湾」と響きが似ています。この小さなツールを気に入って、台湾のことも少し好きになってくれたらうれしいです。",
+    "feedback": "不具合報告・ご提案・リクエスト"
   },
   "ko": {
     "ruleLabel": "규칙",
@@ -740,7 +780,9 @@ const extra19 = {
     "pvpUndoWaiting": "무르기 요청을 보냈습니다…",
     "pvpUndoDeclined": "상대가 무르기를 거절했습니다.",
     "touchConfirmLabel": "터치 확대 확인 (19줄 오터치 방지)",
-    "otherApps": "TaiOne의 다른 앱 보기 ↗"
+    "otherApps": "TaiOne의 다른 앱 보기 ↗",
+    "author": "TaiOne은 대만의 영어 이름인 Taiwan과 발음이 비슷해요. 이 작은 도구들이 마음에 드셨다면 대만도 조금 더 좋아해 주시면 좋겠어요.",
+    "feedback": "문제 신고 / 제안 / 새 앱 요청"
   },
   "es": {
     "ruleLabel": "Reglas",
@@ -754,7 +796,9 @@ const extra19 = {
     "pvpUndoWaiting": "Solicitud de deshacer enviada…",
     "pvpUndoDeclined": "El rival rechazó deshacer.",
     "touchConfirmLabel": "Confirmar toque ampliado (19×19)",
-    "otherApps": "Ver más apps de TaiOne ↗"
+    "otherApps": "Ver más apps de TaiOne ↗",
+    "author": "TaiOne suena a Taiwán. Si te gustan estas pequeñas herramientas, espero que también le tomes un poco más de cariño a Taiwán.",
+    "feedback": "Reportar problema / sugerencia / idea"
   },
   "pt": {
     "ruleLabel": "Regras",
@@ -768,7 +812,9 @@ const extra19 = {
     "pvpUndoWaiting": "Pedido de desfazer enviado…",
     "pvpUndoDeclined": "O oponente recusou desfazer.",
     "touchConfirmLabel": "Confirmar toque com lupa (19×19)",
-    "otherApps": "Ver mais apps de TaiOne ↗"
+    "otherApps": "Ver mais apps de TaiOne ↗",
+    "author": "TaiOne soa como Taiwan. Se você gostar destas pequenas ferramentas, espero que goste um pouquinho mais de Taiwan também.",
+    "feedback": "Relatar problema / sugestão / ideia"
   },
   "fr": {
     "ruleLabel": "Règles",
@@ -782,7 +828,9 @@ const extra19 = {
     "pvpUndoWaiting": "Demande d’annulation envoyée…",
     "pvpUndoDeclined": "L’adversaire a refusé.",
     "touchConfirmLabel": "Confirmation loupe tactile (19×19)",
-    "otherApps": "Voir plus d’apps de TaiOne ↗"
+    "otherApps": "Voir plus d’apps de TaiOne ↗",
+    "author": "TaiOne se prononce presque comme Taïwan. Si ces petits outils vous plaisent, j’espère qu’ils vous feront aimer Taïwan un peu plus.",
+    "feedback": "Signaler un bug / suggestion / idée"
   },
   "de": {
     "ruleLabel": "Regeln",
@@ -796,7 +844,9 @@ const extra19 = {
     "pvpUndoWaiting": "Rücknahme angefragt…",
     "pvpUndoDeclined": "Gegner lehnte Rücknahme ab.",
     "touchConfirmLabel": "Touch-Lupe & Bestätigung (19×19)",
-    "otherApps": "Weitere Apps von TaiOne ansehen ↗"
+    "otherApps": "Weitere Apps von TaiOne ansehen ↗",
+    "author": "TaiOne klingt wie Taiwan. Wenn dir diese kleinen Helfer gefallen, hoffe ich, dass dir auch Taiwan ein wenig mehr ans Herz wächst.",
+    "feedback": "Problem melden / Vorschlag / Wunsch"
   },
   "it": {
     "ruleLabel": "Regole",
@@ -810,7 +860,9 @@ const extra19 = {
     "pvpUndoWaiting": "Richiesta di annullamento inviata…",
     "pvpUndoDeclined": "L’avversario ha rifiutato.",
     "touchConfirmLabel": "Conferma lente touch (19×19)",
-    "otherApps": "Vedi altre app di TaiOne ↗"
+    "otherApps": "Vedi altre app di TaiOne ↗",
+    "author": "TaiOne suona come Taiwan. Se questi piccoli strumenti ti piacciono, spero che ti facciano amare un po’ di più anche Taiwan.",
+    "feedback": "Segnala problema / suggerimento / idea"
   },
   "ru": {
     "ruleLabel": "Правила",
@@ -824,7 +876,9 @@ const extra19 = {
     "pvpUndoWaiting": "Запрос отмены отправлен…",
     "pvpUndoDeclined": "Соперник отклонил отмену.",
     "touchConfirmLabel": "Лупа и подтверждение (19×19)",
-    "otherApps": "Другие приложения TaiOne ↗"
+    "otherApps": "Другие приложения TaiOne ↗",
+    "author": "TaiOne созвучно слову «Тайвань». Надеюсь, если вам понравятся эти маленькие инструменты, Тайвань тоже станет вам чуточку ближе.",
+    "feedback": "Сообщить о проблеме / идея / пожелание"
   },
   "tr": {
     "ruleLabel": "Kurallar",
@@ -838,7 +892,9 @@ const extra19 = {
     "pvpUndoWaiting": "Geri alma isteği gönderildi…",
     "pvpUndoDeclined": "Rakip geri almayı reddetti.",
     "touchConfirmLabel": "Dokunmatik büyüteç onayı (19×19)",
-    "otherApps": "TaiOne’un diğer uygulamalarını gör ↗"
+    "otherApps": "TaiOne’un diğer uygulamalarını gör ↗",
+    "author": "TaiOne, Tayvan gibi okunuyor. Umarım bu küçük araçları beğenir ve Tayvan’ı da biraz daha seversiniz.",
+    "feedback": "Sorun bildir / öneri / yeni uygulama isteği"
   },
   "ar": {
     "ruleLabel": "القواعد",
@@ -852,7 +908,9 @@ const extra19 = {
     "pvpUndoWaiting": "تم إرسال طلب التراجع…",
     "pvpUndoDeclined": "رفض الخصم التراجع.",
     "touchConfirmLabel": "تأكيد اللمس المكبر (19×19)",
-    "otherApps": "عرض تطبيقات أخرى من TaiOne ↗"
+    "otherApps": "عرض تطبيقات أخرى من TaiOne ↗",
+    "author": "يُشبه نطق TaiOne اسم تايوان. إذا أعجبتك هذه الأدوات الصغيرة، فأتمنى أن تحبّ تايوان أكثر قليلًا أيضًا.",
+    "feedback": "الإبلاغ عن مشكلة / اقتراح / أمنية"
   },
   "hi": {
     "ruleLabel": "नियम",
@@ -866,7 +924,9 @@ const extra19 = {
     "pvpUndoWaiting": "वापसी अनुरोध भेजा गया…",
     "pvpUndoDeclined": "विरोधी ने अस्वीकार किया।",
     "touchConfirmLabel": "टच मैग्निफ़ायर पुष्टि (19×19)",
-    "otherApps": "TaiOne के अन्य ऐप देखें ↗"
+    "otherApps": "TaiOne के अन्य ऐप देखें ↗",
+    "author": "TaiOne सुनने में ताइवान जैसा लगता है। उम्मीद है कि अगर आपको ये छोटे-छोटे टूल पसंद आएँ, तो ताइवान भी थोड़ा और प्यारा लगेगा।",
+    "feedback": "समस्या रिपोर्ट / सुझाव / नए ऐप का अनुरोध"
   },
   "bn": {
     "ruleLabel": "নিয়ম",
@@ -880,7 +940,9 @@ const extra19 = {
     "pvpUndoWaiting": "ফেরত নেওয়ার অনুরোধ পাঠানো হয়েছে…",
     "pvpUndoDeclined": "প্রতিপক্ষ প্রত্যাখ্যান করেছে।",
     "touchConfirmLabel": "টাচ ম্যাগনিফায়ার নিশ্চিতকরণ (১৯×১৯)",
-    "otherApps": "TaiOne-এর আরও অ্যাপ দেখুন ↗"
+    "otherApps": "TaiOne-এর আরও অ্যাপ দেখুন ↗",
+    "author": "TaiOne নামটি শুনতে তাইওয়ানের মতো। আশা করি এই ছোট ছোট টুলগুলো আপনার ভালো লাগলে তাইওয়ানকেও আরেকটু বেশি ভালো লাগবে।",
+    "feedback": "সমস্যা জানান / পরামর্শ / নতুন অ্যাপের অনুরোধ"
   },
   "id": {
     "ruleLabel": "Aturan",
@@ -894,7 +956,9 @@ const extra19 = {
     "pvpUndoWaiting": "Permintaan urungkan dikirim…",
     "pvpUndoDeclined": "Lawan menolak.",
     "touchConfirmLabel": "Konfirmasi kaca pembesar sentuh (19×19)",
-    "otherApps": "Lihat aplikasi lain dari TaiOne ↗"
+    "otherApps": "Lihat aplikasi lain dari TaiOne ↗",
+    "author": "TaiOne terdengar seperti Taiwan. Jika Anda menyukai alat-alat kecil ini, semoga Anda juga makin menyukai Taiwan.",
+    "feedback": "Laporkan masalah / saran / ide aplikasi"
   },
   "vi": {
     "ruleLabel": "Luật",
@@ -908,7 +972,9 @@ const extra19 = {
     "pvpUndoWaiting": "Đã gửi yêu cầu đi lại…",
     "pvpUndoDeclined": "Đối thủ từ chối.",
     "touchConfirmLabel": "Kính lúp xác nhận chạm (19×19)",
-    "otherApps": "Xem thêm ứng dụng của TaiOne ↗"
+    "otherApps": "Xem thêm ứng dụng của TaiOne ↗",
+    "author": "TaiOne nghe gần giống Taiwan, tên tiếng Anh của Đài Loan. Nếu bạn thích những công cụ nhỏ này, hy vọng bạn cũng sẽ yêu Đài Loan thêm một chút.",
+    "feedback": "Báo lỗi / góp ý / đề xuất ứng dụng"
   },
   "th": {
     "ruleLabel": "กติกา",
@@ -922,7 +988,9 @@ const extra19 = {
     "pvpUndoWaiting": "ส่งคำขอย้อนตาแล้ว…",
     "pvpUndoDeclined": "คู่แข่งปฏิเสธ",
     "touchConfirmLabel": "แว่นขยายยืนยันการแตะ (19×19)",
-    "otherApps": "ดูแอปอื่นของ TaiOne ↗"
+    "otherApps": "ดูแอปอื่นของ TaiOne ↗",
+    "author": "TaiOne ออกเสียงคล้ายกับคำว่าไต้หวัน ถ้าคุณชอบเครื่องมือเล็ก ๆ เหล่านี้ ก็หวังว่าคุณจะชอบไต้หวันมากขึ้นอีกนิดด้วย",
+    "feedback": "แจ้งปัญหา / ข้อเสนอแนะ / ขอแอปใหม่"
   }
 };
 for (const [c, ov] of Object.entries(extra19)) {
@@ -937,7 +1005,9 @@ const masterOverrides = {
     "soloAiDesc": "Challenge the WebGPU KataGo b20c256x2 19×19 Grandmaster neural network",
     "katagoCacheTitle": "KataGo Engine & Cache",
     "katagoClearCache": "Clear cached weights",
-    "katagoLoadLocal": "Load local .fp16.bin"
+    "katagoLoadLocal": "Load local .fp16.bin",
+    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "feedback": "Report issue / suggestion / wish"
   },
   "zh-TW": {
     "appTitle": "19×19 圍棋大師",
@@ -945,7 +1015,9 @@ const masterOverrides = {
     "soloAiDesc": "挑戰 WebGPU 加速 KataGo b20c256x2（44.8 MB 分片快取）19 路特級大師神經網路",
     "katagoCacheTitle": "KataGo 權重與離線快取",
     "katagoClearCache": "清除快取權重",
-    "katagoLoadLocal": "載入本機 .fp16.bin"
+    "katagoLoadLocal": "載入本機 .fp16.bin",
+    "author": "TaiOne，諧音「臺灣」。希望你喜歡這些小工具，也因此多喜歡臺灣一點。",
+    "feedback": "回報問題／建議／敲碗"
   },
   "zh-CN": {
     "appTitle": "19×19 围棋大师",
@@ -953,112 +1025,144 @@ const masterOverrides = {
     "soloAiDesc": "挑战 WebGPU 加速 KataGo b20c256x2 19路特级大师神经网络",
     "katagoCacheTitle": "KataGo 权重与离线缓存",
     "katagoClearCache": "清除缓存权重",
-    "katagoLoadLocal": "加载本地 .fp16.bin"
+    "katagoLoadLocal": "加载本地 .fp16.bin",
+    "author": "TaiOne，谐音“台湾”。希望你喜欢这些小工具，也因此多喜欢台湾一点。",
+    "feedback": "反馈问题／建议／许愿"
   },
   "ja": {
     "appTitle": "19路囲碁マスター",
     "level6": "Lv.6 グランドマスター",
     "katagoCacheTitle": "KataGo モデルとキャッシュ",
     "katagoClearCache": "キャッシュを削除",
-    "katagoLoadLocal": "ローカル重みを読み込む"
+    "katagoLoadLocal": "ローカル重みを読み込む",
+    "author": "TaiOne は「台湾」と響きが似ています。この小さなツールを気に入って、台湾のことも少し好きになってくれたらうれしいです。",
+    "feedback": "不具合報告・ご提案・リクエスト"
   },
   "ko": {
     "appTitle": "19×19 바둑 마스터",
     "level6": "Lv.6 그랜드마스터",
     "katagoCacheTitle": "KataGo 모델 및 캐시",
     "katagoClearCache": "캐시 삭제",
-    "katagoLoadLocal": "로컬 가중치 불러오기"
+    "katagoLoadLocal": "로컬 가중치 불러오기",
+    "author": "TaiOne은 대만의 영어 이름인 Taiwan과 발음이 비슷해요. 이 작은 도구들이 마음에 드셨다면 대만도 조금 더 좋아해 주시면 좋겠어요.",
+    "feedback": "문제 신고 / 제안 / 새 앱 요청"
   },
   "es": {
     "appTitle": "Maestro de Go 19×19",
     "level6": "Nv.6 Gran Maestro",
     "katagoCacheTitle": "Motor KataGo y caché",
     "katagoClearCache": "Borrar caché",
-    "katagoLoadLocal": "Cargar archivo local"
+    "katagoLoadLocal": "Cargar archivo local",
+    "author": "TaiOne suena a Taiwán. Si te gustan estas pequeñas herramientas, espero que también le tomes un poco más de cariño a Taiwán.",
+    "feedback": "Reportar problema / sugerencia / idea"
   },
   "pt": {
     "appTitle": "Mestre de Go 19×19",
     "level6": "Nv.6 Grande Mestre",
     "katagoCacheTitle": "Motor KataGo e cache",
     "katagoClearCache": "Limpar cache",
-    "katagoLoadLocal": "Carregar arquivo local"
+    "katagoLoadLocal": "Carregar arquivo local",
+    "author": "TaiOne soa como Taiwan. Se você gostar destas pequenas ferramentas, espero que goste um pouquinho mais de Taiwan também.",
+    "feedback": "Relatar problema / sugestão / ideia"
   },
   "fr": {
     "appTitle": "Maître de Go 19×19",
     "level6": "Niv.6 Grand Maître",
     "katagoCacheTitle": "Moteur KataGo et cache",
     "katagoClearCache": "Vider le cache",
-    "katagoLoadLocal": "Charger un fichier local"
+    "katagoLoadLocal": "Charger un fichier local",
+    "author": "TaiOne se prononce presque comme Taïwan. Si ces petits outils vous plaisent, j’espère qu’ils vous feront aimer Taïwan un peu plus.",
+    "feedback": "Signaler un bug / suggestion / idée"
   },
   "de": {
     "appTitle": "19×19 Go-Meister",
     "level6": "St.6 Großmeister",
     "katagoCacheTitle": "KataGo-Engine & Cache",
     "katagoClearCache": "Cache leeren",
-    "katagoLoadLocal": "Lokale Datei laden"
+    "katagoLoadLocal": "Lokale Datei laden",
+    "author": "TaiOne klingt wie Taiwan. Wenn dir diese kleinen Helfer gefallen, hoffe ich, dass dir auch Taiwan ein wenig mehr ans Herz wächst.",
+    "feedback": "Problem melden / Vorschlag / Wunsch"
   },
   "it": {
     "appTitle": "Maestro di Go 19×19",
     "level6": "Lv.6 Grande Maestro",
     "katagoCacheTitle": "Motore KataGo e cache",
     "katagoClearCache": "Svuota cache",
-    "katagoLoadLocal": "Carica file locale"
+    "katagoLoadLocal": "Carica file locale",
+    "author": "TaiOne suona come Taiwan. Se questi piccoli strumenti ti piacciono, spero che ti facciano amare un po’ di più anche Taiwan.",
+    "feedback": "Segnala problema / suggerimento / idea"
   },
   "ru": {
     "appTitle": "Мастер Го 19×19",
     "level6": "Ур.6 Гроссмейстер",
     "katagoCacheTitle": "Движок KataGo и кэш",
     "katagoClearCache": "Очистить кэш",
-    "katagoLoadLocal": "Загрузить файл"
+    "katagoLoadLocal": "Загрузить файл",
+    "author": "TaiOne созвучно слову «Тайвань». Надеюсь, если вам понравятся эти маленькие инструменты, Тайвань тоже станет вам чуточку ближе.",
+    "feedback": "Сообщить о проблеме / идея / пожелание"
   },
   "tr": {
     "appTitle": "19×19 Go Ustası",
     "level6": "Sv.6 Büyükusta",
     "katagoCacheTitle": "KataGo Motoru ve Önbellek",
     "katagoClearCache": "Önbelleği temizle",
-    "katagoLoadLocal": "Yerel dosya yükle"
+    "katagoLoadLocal": "Yerel dosya yükle",
+    "author": "TaiOne, Tayvan gibi okunuyor. Umarım bu küçük araçları beğenir ve Tayvan’ı da biraz daha seversiniz.",
+    "feedback": "Sorun bildir / öneri / yeni uygulama isteği"
   },
   "ar": {
     "appTitle": "أستاذ غو 19×19",
     "level6": "مستوى 6 أستاذ كبير",
     "katagoCacheTitle": "محرك KataGo والذاكرة المؤقتة",
     "katagoClearCache": "مسح الذاكرة المؤقتة",
-    "katagoLoadLocal": "تحميل ملف محلي"
+    "katagoLoadLocal": "تحميل ملف محلي",
+    "author": "يُشبه نطق TaiOne اسم تايوان. إذا أعجبتك هذه الأدوات الصغيرة، فأتمنى أن تحبّ تايوان أكثر قليلًا أيضًا.",
+    "feedback": "الإبلاغ عن مشكلة / اقتراح / أمنية"
   },
   "hi": {
     "appTitle": "19×19 गो मास्टर",
     "level6": "स्तर 6 ग्रैंडमास्टर",
     "katagoCacheTitle": "KataGo इंजन और कैश",
     "katagoClearCache": "कैश साफ़ करें",
-    "katagoLoadLocal": "लोकल फ़ाइल लोड करें"
+    "katagoLoadLocal": "लोकल फ़ाइल लोड करें",
+    "author": "TaiOne सुनने में ताइवान जैसा लगता है। उम्मीद है कि अगर आपको ये छोटे-छोटे टूल पसंद आएँ, तो ताइवान भी थोड़ा और प्यारा लगेगा।",
+    "feedback": "समस्या रिपोर्ट / सुझाव / नए ऐप का अनुरोध"
   },
   "bn": {
     "appTitle": "১৯×১৯ গো মাস্টার",
     "level6": "স্তর ৬ গ্র্যান্ডমাস্টার",
     "katagoCacheTitle": "KataGo ইঞ্জিন ও ক্যাশ",
     "katagoClearCache": "ক্যাশ মুছুন",
-    "katagoLoadLocal": "লোকাল ফাইল লোড করুন"
+    "katagoLoadLocal": "লোকাল ফাইল লোড করুন",
+    "author": "TaiOne নামটি শুনতে তাইওয়ানের মতো। আশা করি এই ছোট ছোট টুলগুলো আপনার ভালো লাগলে তাইওয়ানকেও আরেকটু বেশি ভালো লাগবে।",
+    "feedback": "সমস্যা জানান / পরামর্শ / নতুন অ্যাপের অনুরোধ"
   },
   "id": {
     "appTitle": "Master Go 19×19",
     "level6": "Lv.6 Grandmaster",
     "katagoCacheTitle": "Mesin KataGo & Cache",
     "katagoClearCache": "Hapus cache",
-    "katagoLoadLocal": "Muat file lokal"
+    "katagoLoadLocal": "Muat file lokal",
+    "author": "TaiOne terdengar seperti Taiwan. Jika Anda menyukai alat-alat kecil ini, semoga Anda juga makin menyukai Taiwan.",
+    "feedback": "Laporkan masalah / saran / ide aplikasi"
   },
   "vi": {
     "appTitle": "Đại kiện tướng Cờ Vây 19×19",
     "level6": "Cấp 6 Đại kiện tướng",
     "katagoCacheTitle": "Công cụ KataGo & Bộ nhớ đệm",
     "katagoClearCache": "Xóa bộ nhớ đệm",
-    "katagoLoadLocal": "Tải tệp cục bộ"
+    "katagoLoadLocal": "Tải tệp cục bộ",
+    "author": "TaiOne nghe gần giống Taiwan, tên tiếng Anh của Đài Loan. Nếu bạn thích những công cụ nhỏ này, hy vọng bạn cũng sẽ yêu Đài Loan thêm một chút.",
+    "feedback": "Báo lỗi / góp ý / đề xuất ứng dụng"
   },
   "th": {
     "appTitle": "เซียนโกะ 19×19",
     "level6": "ระดับ 6 แกรนด์มาสเตอร์",
     "katagoCacheTitle": "เอนจิน KataGo และแคช",
     "katagoClearCache": "ล้างแคช",
-    "katagoLoadLocal": "โหลดไฟล์ในเครื่อง"
+    "katagoLoadLocal": "โหลดไฟล์ในเครื่อง",
+    "author": "TaiOne ออกเสียงคล้ายกับคำว่าไต้หวัน ถ้าคุณชอบเครื่องมือเล็ก ๆ เหล่านี้ ก็หวังว่าคุณจะชอบไต้หวันมากขึ้นอีกนิดด้วย",
+    "feedback": "แจ้งปัญหา / ข้อเสนอแนะ / ขอแอปใหม่"
   }
 };
 for (const [c, ov] of Object.entries(masterOverrides)) {
@@ -1074,7 +1178,9 @@ const r2Overrides = {
     "katagoWeightInvalid": "Invalid weight file.",
     "errorEscapeText": "Something unexpected happened. You can reset settings or reload safely.",
     "errorResetBtn": "Reset settings",
-    "errorReloadBtn": "Reload"
+    "errorReloadBtn": "Reload",
+    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "feedback": "Report issue / suggestion / wish"
   },
   "zh-TW": {
     "shareLink": "分享連結",
@@ -1084,7 +1190,9 @@ const r2Overrides = {
     "katagoWeightInvalid": "權重檔格式無效。",
     "errorEscapeText": "發生未預期錯誤，可先重設設定或重新載入畫面。",
     "errorResetBtn": "重設設定",
-    "errorReloadBtn": "重新載入"
+    "errorReloadBtn": "重新載入",
+    "author": "TaiOne，諧音「臺灣」。希望你喜歡這些小工具，也因此多喜歡臺灣一點。",
+    "feedback": "回報問題／建議／敲碗"
   },
   "zh-CN": {
     "shareLink": "分享链接",
@@ -1094,7 +1202,9 @@ const r2Overrides = {
     "katagoWeightInvalid": "权重文件格式无效。",
     "errorEscapeText": "发生未预期错误，可重置设置或重新加载页面。",
     "errorResetBtn": "重置设置",
-    "errorReloadBtn": "重新加载"
+    "errorReloadBtn": "重新加载",
+    "author": "TaiOne，谐音“台湾”。希望你喜欢这些小工具，也因此多喜欢台湾一点。",
+    "feedback": "反馈问题／建议／许愿"
   },
   "ja": {
     "shareLink": "リンクを共有",
@@ -1104,7 +1214,9 @@ const r2Overrides = {
     "katagoWeightInvalid": "無効な重みファイルです。",
     "errorEscapeText": "予期しないエラーが発生しました。設定のリセットか再読み込みを試してください。",
     "errorResetBtn": "設定をリセット",
-    "errorReloadBtn": "再読み込み"
+    "errorReloadBtn": "再読み込み",
+    "author": "TaiOne は「台湾」と響きが似ています。この小さなツールを気に入って、台湾のことも少し好きになってくれたらうれしいです。",
+    "feedback": "不具合報告・ご提案・リクエスト"
   },
   "ko": {
     "shareLink": "링크 공유",
@@ -1114,7 +1226,9 @@ const r2Overrides = {
     "katagoWeightInvalid": "유효하지 않은 가중치 파일입니다.",
     "errorEscapeText": "예기치 않은 오류가 발생했습니다. 설정 초기화 또는 새로고침을 시도하세요.",
     "errorResetBtn": "설정 초기화",
-    "errorReloadBtn": "새로고침"
+    "errorReloadBtn": "새로고침",
+    "author": "TaiOne은 대만의 영어 이름인 Taiwan과 발음이 비슷해요. 이 작은 도구들이 마음에 드셨다면 대만도 조금 더 좋아해 주시면 좋겠어요.",
+    "feedback": "문제 신고 / 제안 / 새 앱 요청"
   },
   "es": {
     "shareLink": "Compartir enlace",
@@ -1124,7 +1238,9 @@ const r2Overrides = {
     "katagoWeightInvalid": "Archivo de pesos no válido.",
     "errorEscapeText": "Ocurrió un error inesperado. Puedes restablecer ajustes o recargar.",
     "errorResetBtn": "Restablecer",
-    "errorReloadBtn": "Recargar"
+    "errorReloadBtn": "Recargar",
+    "author": "TaiOne suena a Taiwán. Si te gustan estas pequeñas herramientas, espero que también le tomes un poco más de cariño a Taiwán.",
+    "feedback": "Reportar problema / sugerencia / idea"
   },
   "pt": {
     "shareLink": "Compartilhar link",
@@ -1134,7 +1250,9 @@ const r2Overrides = {
     "katagoWeightInvalid": "Arquivo de pesos inválido.",
     "errorEscapeText": "Ocorreu um erro inesperado. Redefina as configurações ou recarregue.",
     "errorResetBtn": "Redefinir",
-    "errorReloadBtn": "Recarregar"
+    "errorReloadBtn": "Recarregar",
+    "author": "TaiOne soa como Taiwan. Se você gostar destas pequenas ferramentas, espero que goste um pouquinho mais de Taiwan também.",
+    "feedback": "Relatar problema / sugestão / ideia"
   },
   "fr": {
     "shareLink": "Partager le lien",
@@ -1144,7 +1262,9 @@ const r2Overrides = {
     "katagoWeightInvalid": "Fichier de poids invalide.",
     "errorEscapeText": "Une erreur imprévue est survenue. Réinitialisez les réglages ou rechargez.",
     "errorResetBtn": "Réinitialiser",
-    "errorReloadBtn": "Recharger"
+    "errorReloadBtn": "Recharger",
+    "author": "TaiOne se prononce presque comme Taïwan. Si ces petits outils vous plaisent, j’espère qu’ils vous feront aimer Taïwan un peu plus.",
+    "feedback": "Signaler un bug / suggestion / idée"
   },
   "de": {
     "shareLink": "Link teilen",
@@ -1154,7 +1274,9 @@ const r2Overrides = {
     "katagoWeightInvalid": "Ungültige Gewichtungsdatei.",
     "errorEscapeText": "Ein unerwarteter Fehler ist aufgetreten. Einstellungen zurücksetzen oder neu laden.",
     "errorResetBtn": "Zurücksetzen",
-    "errorReloadBtn": "Neu laden"
+    "errorReloadBtn": "Neu laden",
+    "author": "TaiOne klingt wie Taiwan. Wenn dir diese kleinen Helfer gefallen, hoffe ich, dass dir auch Taiwan ein wenig mehr ans Herz wächst.",
+    "feedback": "Problem melden / Vorschlag / Wunsch"
   },
   "it": {
     "shareLink": "Condividi link",
@@ -1164,7 +1286,9 @@ const r2Overrides = {
     "katagoWeightInvalid": "File pesi non valido.",
     "errorEscapeText": "Si è verificato un errore imprevisto. Reimposta o ricarica la pagina.",
     "errorResetBtn": "Reimposta",
-    "errorReloadBtn": "Ricarica"
+    "errorReloadBtn": "Ricarica",
+    "author": "TaiOne suona come Taiwan. Se questi piccoli strumenti ti piacciono, spero che ti facciano amare un po’ di più anche Taiwan.",
+    "feedback": "Segnala problema / suggerimento / idea"
   },
   "ru": {
     "shareLink": "Поделиться ссылкой",
@@ -1174,7 +1298,9 @@ const r2Overrides = {
     "katagoWeightInvalid": "Неверный файл весов.",
     "errorEscapeText": "Произошла непредвиденная ошибка. Сбросьте настройки или перезагрузите страницу.",
     "errorResetBtn": "Сбросить",
-    "errorReloadBtn": "Перезагрузить"
+    "errorReloadBtn": "Перезагрузить",
+    "author": "TaiOne созвучно слову «Тайвань». Надеюсь, если вам понравятся эти маленькие инструменты, Тайвань тоже станет вам чуточку ближе.",
+    "feedback": "Сообщить о проблеме / идея / пожелание"
   },
   "tr": {
     "shareLink": "Bağlantıyı paylaş",
@@ -1184,7 +1310,9 @@ const r2Overrides = {
     "katagoWeightInvalid": "Geçersiz ağırlık dosyası.",
     "errorEscapeText": "Beklenmeyen bir hata oluştu. Ayarları sıfırlayabilir veya yenileyebilirsiniz.",
     "errorResetBtn": "Ayarları sıfırla",
-    "errorReloadBtn": "Yenile"
+    "errorReloadBtn": "Yenile",
+    "author": "TaiOne, Tayvan gibi okunuyor. Umarım bu küçük araçları beğenir ve Tayvan’ı da biraz daha seversiniz.",
+    "feedback": "Sorun bildir / öneri / yeni uygulama isteği"
   },
   "ar": {
     "shareLink": "مشاركة الرابط",
@@ -1194,7 +1322,9 @@ const r2Overrides = {
     "katagoWeightInvalid": "ملف أوزان غير صالح.",
     "errorEscapeText": "حدث خطأ غير متوقع. يمكنك إعادة ضبط الإعدادات أو إعادة التحميل.",
     "errorResetBtn": "إعادة الضبط",
-    "errorReloadBtn": "إعادة التحميل"
+    "errorReloadBtn": "إعادة التحميل",
+    "author": "يُشبه نطق TaiOne اسم تايوان. إذا أعجبتك هذه الأدوات الصغيرة، فأتمنى أن تحبّ تايوان أكثر قليلًا أيضًا.",
+    "feedback": "الإبلاغ عن مشكلة / اقتراح / أمنية"
   },
   "hi": {
     "shareLink": "लिंक साझा करें",
@@ -1204,7 +1334,9 @@ const r2Overrides = {
     "katagoWeightInvalid": "अमान्य वेट फ़ाइल।",
     "errorEscapeText": "एक अप्रत्याशित त्रुटि हुई। आप सेटिंग रीसेट या पुनः लोड कर सकते हैं।",
     "errorResetBtn": "रीसेट करें",
-    "errorReloadBtn": "पुनः लोड करें"
+    "errorReloadBtn": "पुनः लोड करें",
+    "author": "TaiOne सुनने में ताइवान जैसा लगता है। उम्मीद है कि अगर आपको ये छोटे-छोटे टूल पसंद आएँ, तो ताइवान भी थोड़ा और प्यारा लगेगा।",
+    "feedback": "समस्या रिपोर्ट / सुझाव / नए ऐप का अनुरोध"
   },
   "bn": {
     "shareLink": "লিঙ্ক শেয়ার করুন",
@@ -1214,7 +1346,9 @@ const r2Overrides = {
     "katagoWeightInvalid": "অবৈধ ওয়েট ফাইল।",
     "errorEscapeText": "একটি অপ্রত্যাশিত ত্রুটি ঘটেছে। সেটিংস রিসেট বা রিলোড করতে পারেন।",
     "errorResetBtn": "রিসেট",
-    "errorReloadBtn": "রিলোড"
+    "errorReloadBtn": "রিলোড",
+    "author": "TaiOne নামটি শুনতে তাইওয়ানের মতো। আশা করি এই ছোট ছোট টুলগুলো আপনার ভালো লাগলে তাইওয়ানকেও আরেকটু বেশি ভালো লাগবে।",
+    "feedback": "সমস্যা জানান / পরামর্শ / নতুন অ্যাপের অনুরোধ"
   },
   "id": {
     "shareLink": "Bagikan tautan",
@@ -1224,7 +1358,9 @@ const r2Overrides = {
     "katagoWeightInvalid": "File bobot tidak valid.",
     "errorEscapeText": "Terjadi kesalahan tak terduga. Anda dapat mengatur ulang atau memuat ulang.",
     "errorResetBtn": "Atur ulang",
-    "errorReloadBtn": "Muat ulang"
+    "errorReloadBtn": "Muat ulang",
+    "author": "TaiOne terdengar seperti Taiwan. Jika Anda menyukai alat-alat kecil ini, semoga Anda juga makin menyukai Taiwan.",
+    "feedback": "Laporkan masalah / saran / ide aplikasi"
   },
   "vi": {
     "shareLink": "Chia sẻ liên kết",
@@ -1234,7 +1370,9 @@ const r2Overrides = {
     "katagoWeightInvalid": "Tệp trọng số không hợp lệ.",
     "errorEscapeText": "Đã xảy ra lỗi không mong muốn. Bạn có thể đặt lại cài đặt hoặc tải lại.",
     "errorResetBtn": "Đặt lại",
-    "errorReloadBtn": "Tải lại"
+    "errorReloadBtn": "Tải lại",
+    "author": "TaiOne nghe gần giống Taiwan, tên tiếng Anh của Đài Loan. Nếu bạn thích những công cụ nhỏ này, hy vọng bạn cũng sẽ yêu Đài Loan thêm một chút.",
+    "feedback": "Báo lỗi / góp ý / đề xuất ứng dụng"
   },
   "th": {
     "shareLink": "แชร์ลิงก์",
@@ -1244,7 +1382,9 @@ const r2Overrides = {
     "katagoWeightInvalid": "ไฟล์น้ำหนักไม่ถูกต้อง",
     "errorEscapeText": "เกิดข้อผิดพลาดที่ไม่คาดคิด คุณสามารถรีเซ็ตการตั้งค่าหรือโหลดใหม่ได้",
     "errorResetBtn": "รีเซ็ตการตั้งค่า",
-    "errorReloadBtn": "โหลดใหม่"
+    "errorReloadBtn": "โหลดใหม่",
+    "author": "TaiOne ออกเสียงคล้ายกับคำว่าไต้หวัน ถ้าคุณชอบเครื่องมือเล็ก ๆ เหล่านี้ ก็หวังว่าคุณจะชอบไต้หวันมากขึ้นอีกนิดด้วย",
+    "feedback": "แจ้งปัญหา / ข้อเสนอแนะ / ขอแอปใหม่"
   }
 };
 for (const [c, ov] of Object.entries(r2Overrides)) {
@@ -1259,7 +1399,9 @@ const r3Overrides = {
     "katagoTierLite": "Lite model",
     "katagoStatusReady": "Ready: {tier} ({hw}) · Cached {mb} MB",
     "katagoStatusIdle": "Standby ({hw}) · Cached {mb} MB",
-    "katagoLoadFailed": "Failed to download KataGo model. Check connection and retry."
+    "katagoLoadFailed": "Failed to download KataGo model. Check connection and retry.",
+    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "feedback": "Report issue / suggestion / wish"
   },
   "zh-TW": {
     "evalStrengthLabel": "評估深度",
@@ -1268,7 +1410,9 @@ const r3Overrides = {
     "katagoTierLite": "輕量模型",
     "katagoStatusReady": "已就緒：{tier} ({hw}) · 已快取 {mb} MB",
     "katagoStatusIdle": "待命 ({hw}) · 已快取 {mb} MB",
-    "katagoLoadFailed": "KataGo 模型下載失敗，請檢查網路後重試。"
+    "katagoLoadFailed": "KataGo 模型下載失敗，請檢查網路後重試。",
+    "author": "TaiOne，諧音「臺灣」。希望你喜歡這些小工具，也因此多喜歡臺灣一點。",
+    "feedback": "回報問題／建議／敲碗"
   },
   "zh-CN": {
     "evalStrengthLabel": "评估深度",
@@ -1277,7 +1421,9 @@ const r3Overrides = {
     "katagoTierLite": "轻量模型",
     "katagoStatusReady": "已就绪：{tier} ({hw}) · 已缓存 {mb} MB",
     "katagoStatusIdle": "待命 ({hw}) · 已缓存 {mb} MB",
-    "katagoLoadFailed": "KataGo 模型下载失败，请检查网络后重试。"
+    "katagoLoadFailed": "KataGo 模型下载失败，请检查网络后重试。",
+    "author": "TaiOne，谐音“台湾”。希望你喜欢这些小工具，也因此多喜欢台湾一点。",
+    "feedback": "反馈问题／建议／许愿"
   },
   "ja": {
     "evalStrengthLabel": "評価の深さ",
@@ -1286,7 +1432,9 @@ const r3Overrides = {
     "katagoTierLite": "軽量モデル",
     "katagoStatusReady": "準備完了: {tier} ({hw}) · キャッシュ {mb} MB",
     "katagoStatusIdle": "待機中 ({hw}) · キャッシュ {mb} MB",
-    "katagoLoadFailed": "KataGo モデルのダウンロードに失敗しました。接続を確認して再試行してください。"
+    "katagoLoadFailed": "KataGo モデルのダウンロードに失敗しました。接続を確認して再試行してください。",
+    "author": "TaiOne は「台湾」と響きが似ています。この小さなツールを気に入って、台湾のことも少し好きになってくれたらうれしいです。",
+    "feedback": "不具合報告・ご提案・リクエスト"
   },
   "ko": {
     "evalStrengthLabel": "평가 깊이",
@@ -1295,7 +1443,9 @@ const r3Overrides = {
     "katagoTierLite": "경량 모델",
     "katagoStatusReady": "준비됨: {tier} ({hw}) · 캐시 {mb} MB",
     "katagoStatusIdle": "대기 중 ({hw}) · 캐시 {mb} MB",
-    "katagoLoadFailed": "KataGo 모델 다운로드에 실패했습니다. 연결을 확인하고 다시 시도하세요."
+    "katagoLoadFailed": "KataGo 모델 다운로드에 실패했습니다. 연결을 확인하고 다시 시도하세요.",
+    "author": "TaiOne은 대만의 영어 이름인 Taiwan과 발음이 비슷해요. 이 작은 도구들이 마음에 드셨다면 대만도 조금 더 좋아해 주시면 좋겠어요.",
+    "feedback": "문제 신고 / 제안 / 새 앱 요청"
   },
   "es": {
     "evalStrengthLabel": "Profundidad de evaluación",
@@ -1304,7 +1454,9 @@ const r3Overrides = {
     "katagoTierLite": "Modelo ligero",
     "katagoStatusReady": "Listo: {tier} ({hw}) · Caché {mb} MB",
     "katagoStatusIdle": "En espera ({hw}) · Caché {mb} MB",
-    "katagoLoadFailed": "No se pudo descargar el modelo KataGo. Revisa tu conexión e inténtalo de nuevo."
+    "katagoLoadFailed": "No se pudo descargar el modelo KataGo. Revisa tu conexión e inténtalo de nuevo.",
+    "author": "TaiOne suena a Taiwán. Si te gustan estas pequeñas herramientas, espero que también le tomes un poco más de cariño a Taiwán.",
+    "feedback": "Reportar problema / sugerencia / idea"
   },
   "pt": {
     "evalStrengthLabel": "Profundidade da avaliação",
@@ -1313,7 +1465,9 @@ const r3Overrides = {
     "katagoTierLite": "Modelo leve",
     "katagoStatusReady": "Pronto: {tier} ({hw}) · Cache {mb} MB",
     "katagoStatusIdle": "Em espera ({hw}) · Cache {mb} MB",
-    "katagoLoadFailed": "Falha ao baixar o modelo KataGo. Verifique a conexão e tente novamente."
+    "katagoLoadFailed": "Falha ao baixar o modelo KataGo. Verifique a conexão e tente novamente.",
+    "author": "TaiOne soa como Taiwan. Se você gostar destas pequenas ferramentas, espero que goste um pouquinho mais de Taiwan também.",
+    "feedback": "Relatar problema / sugestão / ideia"
   },
   "fr": {
     "evalStrengthLabel": "Profondeur d'évaluation",
@@ -1322,7 +1476,9 @@ const r3Overrides = {
     "katagoTierLite": "Modèle léger",
     "katagoStatusReady": "Prêt : {tier} ({hw}) · Cache {mb} Mo",
     "katagoStatusIdle": "En attente ({hw}) · Cache {mb} Mo",
-    "katagoLoadFailed": "Échec du téléchargement du modèle KataGo. Vérifiez votre connexion et réessayez."
+    "katagoLoadFailed": "Échec du téléchargement du modèle KataGo. Vérifiez votre connexion et réessayez.",
+    "author": "TaiOne se prononce presque comme Taïwan. Si ces petits outils vous plaisent, j’espère qu’ils vous feront aimer Taïwan un peu plus.",
+    "feedback": "Signaler un bug / suggestion / idée"
   },
   "de": {
     "evalStrengthLabel": "Bewertungstiefe",
@@ -1331,7 +1487,9 @@ const r3Overrides = {
     "katagoTierLite": "Leichtes Modell",
     "katagoStatusReady": "Bereit: {tier} ({hw}) · Cache {mb} MB",
     "katagoStatusIdle": "Bereitschaft ({hw}) · Cache {mb} MB",
-    "katagoLoadFailed": "KataGo-Modell konnte nicht geladen werden. Verbindung prüfen und erneut versuchen."
+    "katagoLoadFailed": "KataGo-Modell konnte nicht geladen werden. Verbindung prüfen und erneut versuchen.",
+    "author": "TaiOne klingt wie Taiwan. Wenn dir diese kleinen Helfer gefallen, hoffe ich, dass dir auch Taiwan ein wenig mehr ans Herz wächst.",
+    "feedback": "Problem melden / Vorschlag / Wunsch"
   },
   "it": {
     "evalStrengthLabel": "Profondità di valutazione",
@@ -1340,7 +1498,9 @@ const r3Overrides = {
     "katagoTierLite": "Modello leggero",
     "katagoStatusReady": "Pronto: {tier} ({hw}) · Cache {mb} MB",
     "katagoStatusIdle": "In attesa ({hw}) · Cache {mb} MB",
-    "katagoLoadFailed": "Download del modello KataGo non riuscito. Controlla la connessione e riprova."
+    "katagoLoadFailed": "Download del modello KataGo non riuscito. Controlla la connessione e riprova.",
+    "author": "TaiOne suona come Taiwan. Se questi piccoli strumenti ti piacciono, spero che ti facciano amare un po’ di più anche Taiwan.",
+    "feedback": "Segnala problema / suggerimento / idea"
   },
   "ru": {
     "evalStrengthLabel": "Глубина оценки",
@@ -1349,7 +1509,9 @@ const r3Overrides = {
     "katagoTierLite": "Лёгкая модель",
     "katagoStatusReady": "Готово: {tier} ({hw}) · Кэш {mb} МБ",
     "katagoStatusIdle": "Ожидание ({hw}) · Кэш {mb} МБ",
-    "katagoLoadFailed": "Не удалось загрузить модель KataGo. Проверьте сеть и повторите попытку."
+    "katagoLoadFailed": "Не удалось загрузить модель KataGo. Проверьте сеть и повторите попытку.",
+    "author": "TaiOne созвучно слову «Тайвань». Надеюсь, если вам понравятся эти маленькие инструменты, Тайвань тоже станет вам чуточку ближе.",
+    "feedback": "Сообщить о проблеме / идея / пожелание"
   },
   "tr": {
     "evalStrengthLabel": "Değerlendirme derinliği",
@@ -1358,7 +1520,9 @@ const r3Overrides = {
     "katagoTierLite": "Hafif model",
     "katagoStatusReady": "Hazır: {tier} ({hw}) · Önbellek {mb} MB",
     "katagoStatusIdle": "Beklemede ({hw}) · Önbellek {mb} MB",
-    "katagoLoadFailed": "KataGo modeli indirilemedi. Bağlantınızı kontrol edip tekrar deneyin."
+    "katagoLoadFailed": "KataGo modeli indirilemedi. Bağlantınızı kontrol edip tekrar deneyin.",
+    "author": "TaiOne, Tayvan gibi okunuyor. Umarım bu küçük araçları beğenir ve Tayvan’ı da biraz daha seversiniz.",
+    "feedback": "Sorun bildir / öneri / yeni uygulama isteği"
   },
   "ar": {
     "evalStrengthLabel": "عمق التقييم",
@@ -1367,7 +1531,9 @@ const r3Overrides = {
     "katagoTierLite": "نموذج خفيف",
     "katagoStatusReady": "جاهز: {tier} ({hw}) · مخزن {mb} MB",
     "katagoStatusIdle": "في الانتظار ({hw}) · مخزن {mb} MB",
-    "katagoLoadFailed": "تعذر تنزيل نموذج KataGo. تحقق من الاتصال وأعد المحاولة."
+    "katagoLoadFailed": "تعذر تنزيل نموذج KataGo. تحقق من الاتصال وأعد المحاولة.",
+    "author": "يُشبه نطق TaiOne اسم تايوان. إذا أعجبتك هذه الأدوات الصغيرة، فأتمنى أن تحبّ تايوان أكثر قليلًا أيضًا.",
+    "feedback": "الإبلاغ عن مشكلة / اقتراح / أمنية"
   },
   "hi": {
     "evalStrengthLabel": "मूल्यांकन गहराई",
@@ -1376,7 +1542,9 @@ const r3Overrides = {
     "katagoTierLite": "हल्का मॉडल",
     "katagoStatusReady": "तैयार: {tier} ({hw}) · कैश {mb} MB",
     "katagoStatusIdle": "स्टैंडबाय ({hw}) · कैश {mb} MB",
-    "katagoLoadFailed": "KataGo मॉडल डाउनलोड विफल रहा। कनेक्शन जांचें और पुनः प्रयास करें।"
+    "katagoLoadFailed": "KataGo मॉडल डाउनलोड विफल रहा। कनेक्शन जांचें और पुनः प्रयास करें।",
+    "author": "TaiOne सुनने में ताइवान जैसा लगता है। उम्मीद है कि अगर आपको ये छोटे-छोटे टूल पसंद आएँ, तो ताइवान भी थोड़ा और प्यारा लगेगा।",
+    "feedback": "समस्या रिपोर्ट / सुझाव / नए ऐप का अनुरोध"
   },
   "bn": {
     "evalStrengthLabel": "মূল্যায়ন গভীরতা",
@@ -1385,7 +1553,9 @@ const r3Overrides = {
     "katagoTierLite": "হালকা মডেল",
     "katagoStatusReady": "প্রস্তুত: {tier} ({hw}) · ক্যাশ {mb} MB",
     "katagoStatusIdle": "অপেক্ষমাণ ({hw}) · ক্যাশ {mb} MB",
-    "katagoLoadFailed": "KataGo মডেল ডাউনলোড ব্যর্থ হয়েছে। সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।"
+    "katagoLoadFailed": "KataGo মডেল ডাউনলোড ব্যর্থ হয়েছে। সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।",
+    "author": "TaiOne নামটি শুনতে তাইওয়ানের মতো। আশা করি এই ছোট ছোট টুলগুলো আপনার ভালো লাগলে তাইওয়ানকেও আরেকটু বেশি ভালো লাগবে।",
+    "feedback": "সমস্যা জানান / পরামর্শ / নতুন অ্যাপের অনুরোধ"
   },
   "id": {
     "evalStrengthLabel": "Kedalaman evaluasi",
@@ -1394,7 +1564,9 @@ const r3Overrides = {
     "katagoTierLite": "Model ringan",
     "katagoStatusReady": "Siap: {tier} ({hw}) · Cache {mb} MB",
     "katagoStatusIdle": "Siaga ({hw}) · Cache {mb} MB",
-    "katagoLoadFailed": "Gagal mengunduh model KataGo. Periksa koneksi dan coba lagi."
+    "katagoLoadFailed": "Gagal mengunduh model KataGo. Periksa koneksi dan coba lagi.",
+    "author": "TaiOne terdengar seperti Taiwan. Jika Anda menyukai alat-alat kecil ini, semoga Anda juga makin menyukai Taiwan.",
+    "feedback": "Laporkan masalah / saran / ide aplikasi"
   },
   "vi": {
     "evalStrengthLabel": "Độ sâu đánh giá",
@@ -1403,7 +1575,9 @@ const r3Overrides = {
     "katagoTierLite": "Mô hình nhẹ",
     "katagoStatusReady": "Sẵn sàng: {tier} ({hw}) · Bộ đệm {mb} MB",
     "katagoStatusIdle": "Chờ ({hw}) · Bộ đệm {mb} MB",
-    "katagoLoadFailed": "Tải mô hình KataGo thất bại. Kiểm tra mạng và thử lại."
+    "katagoLoadFailed": "Tải mô hình KataGo thất bại. Kiểm tra mạng và thử lại.",
+    "author": "TaiOne nghe gần giống Taiwan, tên tiếng Anh của Đài Loan. Nếu bạn thích những công cụ nhỏ này, hy vọng bạn cũng sẽ yêu Đài Loan thêm một chút.",
+    "feedback": "Báo lỗi / góp ý / đề xuất ứng dụng"
   },
   "th": {
     "evalStrengthLabel": "ความลึกของการประเมิน",
@@ -1412,7 +1586,9 @@ const r3Overrides = {
     "katagoTierLite": "โมเดลขนาดเบา",
     "katagoStatusReady": "พร้อมใช้งาน: {tier} ({hw}) · แคช {mb} MB",
     "katagoStatusIdle": "พร้อมรอ ({hw}) · แคช {mb} MB",
-    "katagoLoadFailed": "ดาวน์โหลดโมเดล KataGo ไม่สำเร็จ โปรดตรวจสอบการเชื่อมต่อแล้วลองใหม่"
+    "katagoLoadFailed": "ดาวน์โหลดโมเดล KataGo ไม่สำเร็จ โปรดตรวจสอบการเชื่อมต่อแล้วลองใหม่",
+    "author": "TaiOne ออกเสียงคล้ายกับคำว่าไต้หวัน ถ้าคุณชอบเครื่องมือเล็ก ๆ เหล่านี้ ก็หวังว่าคุณจะชอบไต้หวันมากขึ้นอีกนิดด้วย",
+    "feedback": "แจ้งปัญหา / ข้อเสนอแนะ / ขอแอปใหม่"
   }
 };
 for (const [c, ov] of Object.entries(r3Overrides)) {
@@ -1440,7 +1616,9 @@ const r106Overrides = {
     "regionBR": "Bottom-Right",
     "lineEdge": "1st–2nd line",
     "line34": "3rd–4th line",
-    "lineCenter": "5th+ line / center"
+    "lineCenter": "5th+ line / center",
+    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "feedback": "Report issue / suggestion / wish"
   },
   "zh-TW": {
     "soloAiDesc": "L1–L5 校準輕量引擎＋L6 KataGo v8 神經網路（WebGPU b20c256x2 加速／無 GPU 自動降級 CPU b6c96）",
@@ -1462,7 +1640,9 @@ const r106Overrides = {
     "regionBR": "右下角",
     "lineEdge": "第 1–2 線",
     "line34": "第 3–4 線",
-    "lineCenter": "第 5 線以上"
+    "lineCenter": "第 5 線以上",
+    "author": "TaiOne，諧音「臺灣」。希望你喜歡這些小工具，也因此多喜歡臺灣一點。",
+    "feedback": "回報問題／建議／敲碗"
   },
   "zh-CN": {
     "soloAiDesc": "L1–L5 校准轻量引擎＋L6 KataGo v8 神经网络（WebGPU b20c256x2 加速／无 GPU 自动降级 CPU b6c96）",
@@ -1484,7 +1664,9 @@ const r106Overrides = {
     "regionBR": "右下角",
     "lineEdge": "第 1–2 线",
     "line34": "第 3–4 线",
-    "lineCenter": "第 5 线以上"
+    "lineCenter": "第 5 线以上",
+    "author": "TaiOne，谐音“台湾”。希望你喜欢这些小工具，也因此多喜欢台湾一点。",
+    "feedback": "反馈问题／建议／许愿"
   },
   "ja": {
     "soloAiDesc": "L1–L5 調整済み軽量エンジン＋L6 KataGo v8 ニューラルネット（WebGPU b20c256x2／CPU b6c96 自動切替）",
@@ -1506,7 +1688,9 @@ const r106Overrides = {
     "regionBR": "右下隅",
     "lineEdge": "1〜2線",
     "line34": "3〜4線",
-    "lineCenter": "5線以上"
+    "lineCenter": "5線以上",
+    "author": "TaiOne は「台湾」と響きが似ています。この小さなツールを気に入って、台湾のことも少し好きになってくれたらうれしいです。",
+    "feedback": "不具合報告・ご提案・リクエスト"
   },
   "ko": {
     "soloAiDesc": "L1–L5 보정 경량 엔진 + L6 KataGo v8 신경망 (WebGPU b20c256x2 또는 CPU b6c96 자동 전환)",
@@ -1528,7 +1712,9 @@ const r106Overrides = {
     "regionBR": "우하귀",
     "lineEdge": "1–2선",
     "line34": "3–4선",
-    "lineCenter": "5선 이상"
+    "lineCenter": "5선 이상",
+    "author": "TaiOne은 대만의 영어 이름인 Taiwan과 발음이 비슷해요. 이 작은 도구들이 마음에 드셨다면 대만도 조금 더 좋아해 주시면 좋겠어요.",
+    "feedback": "문제 신고 / 제안 / 새 앱 요청"
   },
   "es": {
     "soloAiDesc": "Motor ligero calibrado Nv.1–5 + red neuronal KataGo v8 Nv.6 (WebGPU b20c256x2 o CPU b6c96)",
@@ -1550,7 +1736,9 @@ const r106Overrides = {
     "regionBR": "Abajo derecha",
     "lineEdge": "1.ª–2.ª línea",
     "line34": "3.ª–4.ª línea",
-    "lineCenter": "5.ª línea o centro"
+    "lineCenter": "5.ª línea o centro",
+    "author": "TaiOne suena a Taiwán. Si te gustan estas pequeñas herramientas, espero que también le tomes un poco más de cariño a Taiwán.",
+    "feedback": "Reportar problema / sugerencia / idea"
   },
   "pt": {
     "soloAiDesc": "Motor leve calibrado Nv.1–5 + rede neural KataGo v8 Nv.6 (WebGPU b20c256x2 ou CPU b6c96)",
@@ -1572,7 +1760,9 @@ const r106Overrides = {
     "regionBR": "Inferior direito",
     "lineEdge": "1.ª–2.ª linha",
     "line34": "3.ª–4.ª linha",
-    "lineCenter": "5.ª linha+"
+    "lineCenter": "5.ª linha+",
+    "author": "TaiOne soa como Taiwan. Se você gostar destas pequenas ferramentas, espero que goste um pouquinho mais de Taiwan também.",
+    "feedback": "Relatar problema / sugestão / ideia"
   },
   "fr": {
     "soloAiDesc": "Moteur léger calibré Niv.1–5 + réseau neuronal KataGo v8 Niv.6 (WebGPU b20c256x2 ou CPU b6c96)",
@@ -1594,7 +1784,9 @@ const r106Overrides = {
     "regionBR": "Bas droit",
     "lineEdge": "1re–2e ligne",
     "line34": "3e–4e ligne",
-    "lineCenter": "5e ligne et +"
+    "lineCenter": "5e ligne et +",
+    "author": "TaiOne se prononce presque comme Taïwan. Si ces petits outils vous plaisent, j’espère qu’ils vous feront aimer Taïwan un peu plus.",
+    "feedback": "Signaler un bug / suggestion / idée"
   },
   "de": {
     "soloAiDesc": "Kalibrierte Leicht-Engine St.1–5 + KataGo v8 Neuronales Netz St.6 (WebGPU b20c256x2 oder CPU b6c96)",
@@ -1616,7 +1808,9 @@ const r106Overrides = {
     "regionBR": "Unten rechts",
     "lineEdge": "1.–2. Linie",
     "line34": "3.–4. Linie",
-    "lineCenter": "5.+ Linie / Mitte"
+    "lineCenter": "5.+ Linie / Mitte",
+    "author": "TaiOne klingt wie Taiwan. Wenn dir diese kleinen Helfer gefallen, hoffe ich, dass dir auch Taiwan ein wenig mehr ans Herz wächst.",
+    "feedback": "Problem melden / Vorschlag / Wunsch"
   },
   "it": {
     "soloAiDesc": "Motore leggero calibrato Lv.1–5 + rete neurale KataGo v8 Lv.6 (WebGPU b20c256x2 o fallback CPU b6c96)",
@@ -1638,7 +1832,9 @@ const r106Overrides = {
     "regionBR": "Basso a destra",
     "lineEdge": "1ª–2ª linea",
     "line34": "3ª–4ª linea",
-    "lineCenter": "5ª linea+"
+    "lineCenter": "5ª linea+",
+    "author": "TaiOne suona come Taiwan. Se questi piccoli strumenti ti piacciono, spero che ti facciano amare un po’ di più anche Taiwan.",
+    "feedback": "Segnala problema / suggerimento / idea"
   },
   "ru": {
     "soloAiDesc": "Калиброванный лёгкий движок Ур.1–5 + нейросеть KataGo v8 Ур.6 (WebGPU b20c256x2 или CPU b6c96)",
@@ -1660,7 +1856,9 @@ const r106Overrides = {
     "regionBR": "Нижний правый угол",
     "lineEdge": "1–2 линия",
     "line34": "3–4 линия",
-    "lineCenter": "5+ линия"
+    "lineCenter": "5+ линия",
+    "author": "TaiOne созвучно слову «Тайвань». Надеюсь, если вам понравятся эти маленькие инструменты, Тайвань тоже станет вам чуточку ближе.",
+    "feedback": "Сообщить о проблеме / идея / пожелание"
   },
   "tr": {
     "soloAiDesc": "Kalibreli hafif motor Sv.1–5 + KataGo v8 sinir ağı Sv.6 (WebGPU b20c256x2 veya CPU b6c96)",
@@ -1682,7 +1880,9 @@ const r106Overrides = {
     "regionBR": "Sağ alt",
     "lineEdge": "1.–2. çizgi",
     "line34": "3.–4. çizgi",
-    "lineCenter": "5.+ çizgi"
+    "lineCenter": "5.+ çizgi",
+    "author": "TaiOne, Tayvan gibi okunuyor. Umarım bu küçük araçları beğenir ve Tayvan’ı da biraz daha seversiniz.",
+    "feedback": "Sorun bildir / öneri / yeni uygulama isteği"
   },
   "ar": {
     "soloAiDesc": "محرك خفيف معاير للمستويات 1–5 + شبكة KataGo v8 العصبية للمستوى 6 (WebGPU b20c256x2 أو CPU b6c96)",
@@ -1704,7 +1904,9 @@ const r106Overrides = {
     "regionBR": "أسفل اليمين",
     "lineEdge": "الخط 1–2",
     "line34": "الخط 3–4",
-    "lineCenter": "الخط 5+"
+    "lineCenter": "الخط 5+",
+    "author": "يُشبه نطق TaiOne اسم تايوان. إذا أعجبتك هذه الأدوات الصغيرة، فأتمنى أن تحبّ تايوان أكثر قليلًا أيضًا.",
+    "feedback": "الإبلاغ عن مشكلة / اقتراح / أمنية"
   },
   "hi": {
     "soloAiDesc": "स्तर 1–5 कैलिब्रेटेड लाइटवेट इंजन + स्तर 6 KataGo v8 न्यूरल नेटवर्क (WebGPU b20c256x2 या CPU b6c96)",
@@ -1726,7 +1928,9 @@ const r106Overrides = {
     "regionBR": "निचला दायाँ",
     "lineEdge": "1–2 रेखा",
     "line34": "3–4 रेखा",
-    "lineCenter": "5+ रेखा"
+    "lineCenter": "5+ रेखा",
+    "author": "TaiOne सुनने में ताइवान जैसा लगता है। उम्मीद है कि अगर आपको ये छोटे-छोटे टूल पसंद आएँ, तो ताइवान भी थोड़ा और प्यारा लगेगा।",
+    "feedback": "समस्या रिपोर्ट / सुझाव / नए ऐप का अनुरोध"
   },
   "bn": {
     "soloAiDesc": "স্তর ১–৫ ক্যালিব্রেটেড হালকা ইঞ্জিন + স্তর ৬ KataGo v8 নিউরাল নেটওয়ার্ক (WebGPU b20c256x2 বা CPU b6c96)",
@@ -1748,7 +1952,9 @@ const r106Overrides = {
     "regionBR": "নিচের ডান",
     "lineEdge": "১–২ লাইন",
     "line34": "৩–৪ লাইন",
-    "lineCenter": "৫+ লাইন"
+    "lineCenter": "৫+ লাইন",
+    "author": "TaiOne নামটি শুনতে তাইওয়ানের মতো। আশা করি এই ছোট ছোট টুলগুলো আপনার ভালো লাগলে তাইওয়ানকেও আরেকটু বেশি ভালো লাগবে।",
+    "feedback": "সমস্যা জানান / পরামর্শ / নতুন অ্যাপের অনুরোধ"
   },
   "id": {
     "soloAiDesc": "Mesin ringan terkalibrasi Lv.1–5 + jaringan saraf KataGo v8 Lv.6 (WebGPU b20c256x2 atau CPU b6c96)",
@@ -1770,7 +1976,9 @@ const r106Overrides = {
     "regionBR": "Kanan bawah",
     "lineEdge": "Garis 1–2",
     "line34": "Garis 3–4",
-    "lineCenter": "Garis 5+"
+    "lineCenter": "Garis 5+",
+    "author": "TaiOne terdengar seperti Taiwan. Jika Anda menyukai alat-alat kecil ini, semoga Anda juga makin menyukai Taiwan.",
+    "feedback": "Laporkan masalah / saran / ide aplikasi"
   },
   "vi": {
     "soloAiDesc": "Động cơ nhẹ hiệu chỉnh Cấp 1–5 + mạng nơ-ron KataGo v8 Cấp 6 (WebGPU b20c256x2 hoặc CPU b6c96)",
@@ -1792,7 +2000,9 @@ const r106Overrides = {
     "regionBR": "Góc dưới phải",
     "lineEdge": "Đường 1–2",
     "line34": "Đường 3–4",
-    "lineCenter": "Đường 5+"
+    "lineCenter": "Đường 5+",
+    "author": "TaiOne nghe gần giống Taiwan, tên tiếng Anh của Đài Loan. Nếu bạn thích những công cụ nhỏ này, hy vọng bạn cũng sẽ yêu Đài Loan thêm một chút.",
+    "feedback": "Báo lỗi / góp ý / đề xuất ứng dụng"
   },
   "th": {
     "soloAiDesc": "เอนจินเบาปรับเทียบแล้ว ระดับ 1–5 + โครงข่ายประสาท KataGo v8 ระดับ 6 (WebGPU b20c256x2 หรือ CPU b6c96)",
@@ -1814,7 +2024,9 @@ const r106Overrides = {
     "regionBR": "มุมล่างขวา",
     "lineEdge": "เส้นที่ 1–2",
     "line34": "เส้นที่ 3–4",
-    "lineCenter": "เส้นที่ 5 ขึ้นไป"
+    "lineCenter": "เส้นที่ 5 ขึ้นไป",
+    "author": "TaiOne ออกเสียงคล้ายกับคำว่าไต้หวัน ถ้าคุณชอบเครื่องมือเล็ก ๆ เหล่านี้ ก็หวังว่าคุณจะชอบไต้หวันมากขึ้นอีกนิดด้วย",
+    "feedback": "แจ้งปัญหา / ข้อเสนอแนะ / ขอแอปใหม่"
   }
 };
 for (const [c, ov] of Object.entries(r106Overrides)) {
@@ -1833,7 +2045,9 @@ const r163Overrides = {
     "bgCharcoal": "Midnight charcoal",
     "bgCustom": "Custom color",
     "evalBasisNote": "Win% reflects opponent difficulty on Lv.1–5; Lv.6, two-player, and study use objective engine win%.",
-    "evalBarLabel": "Red win rate {pct}%"
+    "evalBarLabel": "Red win rate {pct}%",
+    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "feedback": "Report issue / suggestion / wish"
   },
   "zh-TW": {
     "bgThemeLabel": "護眼背景配色",
@@ -1845,7 +2059,9 @@ const r163Overrides = {
     "bgCharcoal": "深夜炭墨",
     "bgCustom": "自訂顏色",
     "evalBasisNote": "單人 Lv.1–5 評估勝率會依對手難度換算；Lv.6、雙人與打譜顯示客觀引擎勝率。",
-    "evalBarLabel": "紅方勝率 {pct}%"
+    "evalBarLabel": "紅方勝率 {pct}%",
+    "author": "TaiOne，諧音「臺灣」。希望你喜歡這些小工具，也因此多喜歡臺灣一點。",
+    "feedback": "回報問題／建議／敲碗"
   },
   "zh-CN": {
     "bgThemeLabel": "护眼背景配色",
@@ -1857,7 +2073,9 @@ const r163Overrides = {
     "bgCharcoal": "深夜炭墨",
     "bgCustom": "自定义颜色",
     "evalBasisNote": "单人 Lv.1–5 评估胜率会按对手难度换算；Lv.6、双人与打谱显示客观引擎胜率。",
-    "evalBarLabel": "红方胜率 {pct}%"
+    "evalBarLabel": "红方胜率 {pct}%",
+    "author": "TaiOne，谐音“台湾”。希望你喜欢这些小工具，也因此多喜欢台湾一点。",
+    "feedback": "反馈问题／建议／许愿"
   },
   "ja": {
     "bgThemeLabel": "背景テーマ",
@@ -1869,7 +2087,9 @@ const r163Overrides = {
     "bgCharcoal": "ミッドナイト墨",
     "bgCustom": "カスタム色",
     "evalBasisNote": "Lv.1–5の勝率は相手の強さを反映し、Lv.6・対人・棋譜研究は客観評価です。",
-    "evalBarLabel": "紅の勝率 {pct}%"
+    "evalBarLabel": "紅の勝率 {pct}%",
+    "author": "TaiOne は「台湾」と響きが似ています。この小さなツールを気に入って、台湾のことも少し好きになってくれたらうれしいです。",
+    "feedback": "不具合報告・ご提案・リクエスト"
   },
   "ko": {
     "bgThemeLabel": "배경 색상",
@@ -1881,7 +2101,9 @@ const r163Overrides = {
     "bgCharcoal": "미드나잇 차콜",
     "bgCustom": "사용자 지정 색",
     "evalBasisNote": "Lv.1–5 승률은 상대 난이도를 반영하며 Lv.6·대인전·복기는 객관적 엔진 승률입니다.",
-    "evalBarLabel": "홍 승률 {pct}%"
+    "evalBarLabel": "홍 승률 {pct}%",
+    "author": "TaiOne은 대만의 영어 이름인 Taiwan과 발음이 비슷해요. 이 작은 도구들이 마음에 드셨다면 대만도 조금 더 좋아해 주시면 좋겠어요.",
+    "feedback": "문제 신고 / 제안 / 새 앱 요청"
   },
   "es": {
     "bgThemeLabel": "Fondo de página",
@@ -1893,7 +2115,9 @@ const r163Overrides = {
     "bgCharcoal": "Carbón nocturno",
     "bgCustom": "Color personalizado",
     "evalBasisNote": "En Nv.1–5 el % refleja la fuerza rival; en Nv.6, 2 jugadores y estudio es objetivo.",
-    "evalBarLabel": "Victoria de Rojas {pct}%"
+    "evalBarLabel": "Victoria de Rojas {pct}%",
+    "author": "TaiOne suena a Taiwán. Si te gustan estas pequeñas herramientas, espero que también le tomes un poco más de cariño a Taiwán.",
+    "feedback": "Reportar problema / sugerencia / idea"
   },
   "pt": {
     "bgThemeLabel": "Fundo da página",
@@ -1905,7 +2129,9 @@ const r163Overrides = {
     "bgCharcoal": "Carvão noturno",
     "bgCustom": "Cor personalizada",
     "evalBasisNote": "No Nv.1–5 a taxa reflete o nível rival; no Nv.6, 2 jogadores e estudo é objetiva.",
-    "evalBarLabel": "Vitória das Vermelhas {pct}%"
+    "evalBarLabel": "Vitória das Vermelhas {pct}%",
+    "author": "TaiOne soa como Taiwan. Se você gostar destas pequenas ferramentas, espero que goste um pouquinho mais de Taiwan também.",
+    "feedback": "Relatar problema / sugestão / ideia"
   },
   "fr": {
     "bgThemeLabel": "Fond de page",
@@ -1917,7 +2143,9 @@ const r163Overrides = {
     "bgCharcoal": "Charbon nocturne",
     "bgCustom": "Couleur personnalisée",
     "evalBasisNote": "Niv.1–5 reflète la force adverse ; Niv.6, 2 joueurs et étude sont objectifs.",
-    "evalBarLabel": "Victoire des Rouges {pct}%"
+    "evalBarLabel": "Victoire des Rouges {pct}%",
+    "author": "TaiOne se prononce presque comme Taïwan. Si ces petits outils vous plaisent, j’espère qu’ils vous feront aimer Taïwan un peu plus.",
+    "feedback": "Signaler un bug / suggestion / idée"
   },
   "de": {
     "bgThemeLabel": "Seitenhintergrund",
@@ -1929,7 +2157,9 @@ const r163Overrides = {
     "bgCharcoal": "Mitternachtskohle",
     "bgCustom": "Eigene Farbe",
     "evalBasisNote": "Stufe 1–5 berücksichtigt die Gegnerstärke; Stufe 6, 2 Spieler & Studium sind objektiv.",
-    "evalBarLabel": "Rot-Siegquote {pct}%"
+    "evalBarLabel": "Rot-Siegquote {pct}%",
+    "author": "TaiOne klingt wie Taiwan. Wenn dir diese kleinen Helfer gefallen, hoffe ich, dass dir auch Taiwan ein wenig mehr ans Herz wächst.",
+    "feedback": "Problem melden / Vorschlag / Wunsch"
   },
   "it": {
     "bgThemeLabel": "Sfondo pagina",
@@ -1941,7 +2171,9 @@ const r163Overrides = {
     "bgCharcoal": "Carbone notturno",
     "bgCustom": "Colore personalizzato",
     "evalBasisNote": "Lv.1–5 riflette la forza avversaria; Lv.6, 2 giocatori e studio sono oggettivi.",
-    "evalBarLabel": "Vittoria Rossi {pct}%"
+    "evalBarLabel": "Vittoria Rossi {pct}%",
+    "author": "TaiOne suona come Taiwan. Se questi piccoli strumenti ti piacciono, spero che ti facciano amare un po’ di più anche Taiwan.",
+    "feedback": "Segnala problema / suggerimento / idea"
   },
   "ru": {
     "bgThemeLabel": "Фон страницы",
@@ -1953,7 +2185,9 @@ const r163Overrides = {
     "bgCharcoal": "Ночной уголь",
     "bgCustom": "Свой цвет",
     "evalBasisNote": "На ур. 1–5 учитывается сила соперника; ур. 6, 2 игрока и разбор объективны.",
-    "evalBarLabel": "Шанс Красных {pct}%"
+    "evalBarLabel": "Шанс Красных {pct}%",
+    "author": "TaiOne созвучно слову «Тайвань». Надеюсь, если вам понравятся эти маленькие инструменты, Тайвань тоже станет вам чуточку ближе.",
+    "feedback": "Сообщить о проблеме / идея / пожелание"
   },
   "tr": {
     "bgThemeLabel": "Sayfa arka planı",
@@ -1965,7 +2199,9 @@ const r163Overrides = {
     "bgCharcoal": "Gece kömürü",
     "bgCustom": "Özel renk",
     "evalBasisNote": "Sv.1–5 rakip gücünü yansıtır; Sv.6, 2 oyuncu ve analiz nesnel oran gösterir.",
-    "evalBarLabel": "Kırmızı kazanma {pct}%"
+    "evalBarLabel": "Kırmızı kazanma {pct}%",
+    "author": "TaiOne, Tayvan gibi okunuyor. Umarım bu küçük araçları beğenir ve Tayvan’ı da biraz daha seversiniz.",
+    "feedback": "Sorun bildir / öneri / yeni uygulama isteği"
   },
   "ar": {
     "bgThemeLabel": "خلفية الصفحة",
@@ -1977,7 +2213,9 @@ const r163Overrides = {
     "bgCharcoal": "فحمي ليلي",
     "bgCustom": "لون مخصص",
     "evalBasisNote": "المستويات 1–5 تعكس قوة الخصم؛ المستوى 6 واللعب الثنائي والدراسة تقييم موضوعي.",
-    "evalBarLabel": "احتمال فوز الأحمر {pct}%"
+    "evalBarLabel": "احتمال فوز الأحمر {pct}%",
+    "author": "يُشبه نطق TaiOne اسم تايوان. إذا أعجبتك هذه الأدوات الصغيرة، فأتمنى أن تحبّ تايوان أكثر قليلًا أيضًا.",
+    "feedback": "الإبلاغ عن مشكلة / اقتراح / أمنية"
   },
   "hi": {
     "bgThemeLabel": "पृष्ठ पृष्ठभूमि",
@@ -1989,7 +2227,9 @@ const r163Overrides = {
     "bgCharcoal": "रात्रि चारकोल",
     "bgCustom": "कस्टम रंग",
     "evalBasisNote": "स्तर 1–5 प्रतिद्वंद्वी क्षमता दिखाता है; स्तर 6, 2-खिलाड़ी और अध्ययन निष्पक्ष हैं।",
-    "evalBarLabel": "लाल जीत दर {pct}%"
+    "evalBarLabel": "लाल जीत दर {pct}%",
+    "author": "TaiOne सुनने में ताइवान जैसा लगता है। उम्मीद है कि अगर आपको ये छोटे-छोटे टूल पसंद आएँ, तो ताइवान भी थोड़ा और प्यारा लगेगा।",
+    "feedback": "समस्या रिपोर्ट / सुझाव / नए ऐप का अनुरोध"
   },
   "bn": {
     "bgThemeLabel": "পৃষ্ঠার পটভূমি",
@@ -2001,7 +2241,9 @@ const r163Overrides = {
     "bgCharcoal": "রাতের চারকোল",
     "bgCustom": "কাস্টম রঙ",
     "evalBasisNote": "স্তর ১–৫ প্রতিপক্ষের মান দেখায়; স্তর ৬, ২-খেলোয়াড় ও অধ্যয়ন নিরপেক্ষ।",
-    "evalBarLabel": "লাল জয়ের হার {pct}%"
+    "evalBarLabel": "লাল জয়ের হার {pct}%",
+    "author": "TaiOne নামটি শুনতে তাইওয়ানের মতো। আশা করি এই ছোট ছোট টুলগুলো আপনার ভালো লাগলে তাইওয়ানকেও আরেকটু বেশি ভালো লাগবে।",
+    "feedback": "সমস্যা জানান / পরামর্শ / নতুন অ্যাপের অনুরোধ"
   },
   "id": {
     "bgThemeLabel": "Latar halaman",
@@ -2013,7 +2255,9 @@ const r163Overrides = {
     "bgCharcoal": "Arang malam",
     "bgCustom": "Warna kustom",
     "evalBasisNote": "Lv.1–5 menyesuaikan kekuatan lawan; Lv.6, 2 pemain & studi bersifat objektif.",
-    "evalBarLabel": "Peluang menang Merah {pct}%"
+    "evalBarLabel": "Peluang menang Merah {pct}%",
+    "author": "TaiOne terdengar seperti Taiwan. Jika Anda menyukai alat-alat kecil ini, semoga Anda juga makin menyukai Taiwan.",
+    "feedback": "Laporkan masalah / saran / ide aplikasi"
   },
   "vi": {
     "bgThemeLabel": "Nền trang",
@@ -2025,7 +2269,9 @@ const r163Overrides = {
     "bgCharcoal": "Than đêm",
     "bgCustom": "Màu tùy chỉnh",
     "evalBasisNote": "Cấp 1–5 tính theo sức đối thủ; Cấp 6, 2 người và xem ván là đánh giá khách quan.",
-    "evalBarLabel": "Tỷ lệ thắng Đỏ {pct}%"
+    "evalBarLabel": "Tỷ lệ thắng Đỏ {pct}%",
+    "author": "TaiOne nghe gần giống Taiwan, tên tiếng Anh của Đài Loan. Nếu bạn thích những công cụ nhỏ này, hy vọng bạn cũng sẽ yêu Đài Loan thêm một chút.",
+    "feedback": "Báo lỗi / góp ý / đề xuất ứng dụng"
   },
   "th": {
     "bgThemeLabel": "สีพื้นหลังหน้า",
@@ -2037,7 +2283,9 @@ const r163Overrides = {
     "bgCharcoal": "ถ่านยามค่ำ",
     "bgCustom": "สีที่กำหนดเอง",
     "evalBasisNote": "ระดับ 1–5 ปรับตามคู่ต่อสู้ ส่วนระดับ 6 เล่น 2 คน และศึกษาเกมเป็นค่าประเมินกลาง",
-    "evalBarLabel": "โอกาสชนะฝ่ายแดง {pct}%"
+    "evalBarLabel": "โอกาสชนะฝ่ายแดง {pct}%",
+    "author": "TaiOne ออกเสียงคล้ายกับคำว่าไต้หวัน ถ้าคุณชอบเครื่องมือเล็ก ๆ เหล่านี้ ก็หวังว่าคุณจะชอบไต้หวันมากขึ้นอีกนิดด้วย",
+    "feedback": "แจ้งปัญหา / ข้อเสนอแนะ / ขอแอปใหม่"
   }
 };
 for (const [c, ov] of Object.entries(r163Overrides)) {
@@ -2047,58 +2295,94 @@ for (const [c, ov] of Object.entries(r163Overrides)) {
 
 const r163LangFix = {
   "en": {
-    "languageLabel": "Language"
+    "languageLabel": "Language",
+    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "feedback": "Report issue / suggestion / wish"
   },
   "zh-TW": {
-    "languageLabel": "語言"
+    "languageLabel": "語言",
+    "author": "TaiOne，諧音「臺灣」。希望你喜歡這些小工具，也因此多喜歡臺灣一點。",
+    "feedback": "回報問題／建議／敲碗"
   },
   "zh-CN": {
-    "languageLabel": "语言"
+    "languageLabel": "语言",
+    "author": "TaiOne，谐音“台湾”。希望你喜欢这些小工具，也因此多喜欢台湾一点。",
+    "feedback": "反馈问题／建议／许愿"
   },
   "ja": {
-    "languageLabel": "言語"
+    "languageLabel": "言語",
+    "author": "TaiOne は「台湾」と響きが似ています。この小さなツールを気に入って、台湾のことも少し好きになってくれたらうれしいです。",
+    "feedback": "不具合報告・ご提案・リクエスト"
   },
   "ko": {
-    "languageLabel": "언어"
+    "languageLabel": "언어",
+    "author": "TaiOne은 대만의 영어 이름인 Taiwan과 발음이 비슷해요. 이 작은 도구들이 마음에 드셨다면 대만도 조금 더 좋아해 주시면 좋겠어요.",
+    "feedback": "문제 신고 / 제안 / 새 앱 요청"
   },
   "es": {
-    "languageLabel": "Idioma"
+    "languageLabel": "Idioma",
+    "author": "TaiOne suena a Taiwán. Si te gustan estas pequeñas herramientas, espero que también le tomes un poco más de cariño a Taiwán.",
+    "feedback": "Reportar problema / sugerencia / idea"
   },
   "pt": {
-    "languageLabel": "Idioma"
+    "languageLabel": "Idioma",
+    "author": "TaiOne soa como Taiwan. Se você gostar destas pequenas ferramentas, espero que goste um pouquinho mais de Taiwan também.",
+    "feedback": "Relatar problema / sugestão / ideia"
   },
   "fr": {
-    "languageLabel": "Langue"
+    "languageLabel": "Langue",
+    "author": "TaiOne se prononce presque comme Taïwan. Si ces petits outils vous plaisent, j’espère qu’ils vous feront aimer Taïwan un peu plus.",
+    "feedback": "Signaler un bug / suggestion / idée"
   },
   "de": {
-    "languageLabel": "Sprache"
+    "languageLabel": "Sprache",
+    "author": "TaiOne klingt wie Taiwan. Wenn dir diese kleinen Helfer gefallen, hoffe ich, dass dir auch Taiwan ein wenig mehr ans Herz wächst.",
+    "feedback": "Problem melden / Vorschlag / Wunsch"
   },
   "it": {
-    "languageLabel": "Lingua"
+    "languageLabel": "Lingua",
+    "author": "TaiOne suona come Taiwan. Se questi piccoli strumenti ti piacciono, spero che ti facciano amare un po’ di più anche Taiwan.",
+    "feedback": "Segnala problema / suggerimento / idea"
   },
   "ru": {
-    "languageLabel": "Язык"
+    "languageLabel": "Язык",
+    "author": "TaiOne созвучно слову «Тайвань». Надеюсь, если вам понравятся эти маленькие инструменты, Тайвань тоже станет вам чуточку ближе.",
+    "feedback": "Сообщить о проблеме / идея / пожелание"
   },
   "tr": {
-    "languageLabel": "Dil"
+    "languageLabel": "Dil",
+    "author": "TaiOne, Tayvan gibi okunuyor. Umarım bu küçük araçları beğenir ve Tayvan’ı da biraz daha seversiniz.",
+    "feedback": "Sorun bildir / öneri / yeni uygulama isteği"
   },
   "ar": {
-    "languageLabel": "اللغة"
+    "languageLabel": "اللغة",
+    "author": "يُشبه نطق TaiOne اسم تايوان. إذا أعجبتك هذه الأدوات الصغيرة، فأتمنى أن تحبّ تايوان أكثر قليلًا أيضًا.",
+    "feedback": "الإبلاغ عن مشكلة / اقتراح / أمنية"
   },
   "hi": {
-    "languageLabel": "भाषा"
+    "languageLabel": "भाषा",
+    "author": "TaiOne सुनने में ताइवान जैसा लगता है। उम्मीद है कि अगर आपको ये छोटे-छोटे टूल पसंद आएँ, तो ताइवान भी थोड़ा और प्यारा लगेगा।",
+    "feedback": "समस्या रिपोर्ट / सुझाव / नए ऐप का अनुरोध"
   },
   "bn": {
-    "languageLabel": "ভাষা"
+    "languageLabel": "ভাষা",
+    "author": "TaiOne নামটি শুনতে তাইওয়ানের মতো। আশা করি এই ছোট ছোট টুলগুলো আপনার ভালো লাগলে তাইওয়ানকেও আরেকটু বেশি ভালো লাগবে।",
+    "feedback": "সমস্যা জানান / পরামর্শ / নতুন অ্যাপের অনুরোধ"
   },
   "id": {
-    "languageLabel": "Bahasa"
+    "languageLabel": "Bahasa",
+    "author": "TaiOne terdengar seperti Taiwan. Jika Anda menyukai alat-alat kecil ini, semoga Anda juga makin menyukai Taiwan.",
+    "feedback": "Laporkan masalah / saran / ide aplikasi"
   },
   "vi": {
-    "languageLabel": "Ngôn ngữ"
+    "languageLabel": "Ngôn ngữ",
+    "author": "TaiOne nghe gần giống Taiwan, tên tiếng Anh của Đài Loan. Nếu bạn thích những công cụ nhỏ này, hy vọng bạn cũng sẽ yêu Đài Loan thêm một chút.",
+    "feedback": "Báo lỗi / góp ý / đề xuất ứng dụng"
   },
   "th": {
-    "languageLabel": "ภาษา"
+    "languageLabel": "ภาษา",
+    "author": "TaiOne ออกเสียงคล้ายกับคำว่าไต้หวัน ถ้าคุณชอบเครื่องมือเล็ก ๆ เหล่านี้ ก็หวังว่าคุณจะชอบไต้หวันมากขึ้นอีกนิดด้วย",
+    "feedback": "แจ้งปัญหา / ข้อเสนอแนะ / ขอแอปใหม่"
   }
 };
 for (const [c, ov] of Object.entries(r163LangFix)) {
