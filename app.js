@@ -1842,10 +1842,10 @@
     // R042: Other apps link in Help dialog footer (created via setAttribute to keep offline.html regex clean)
     const footer = el.helpDialog.querySelector('footer');
     if (footer) {
-      let otherLink = $('otherAppsLink');
+      let otherLink = $('moreApps');
       if (!otherLink) {
         otherLink = document.createElement('a');
-        otherLink.id = 'otherAppsLink';
+        otherLink.id = 'moreApps';
         otherLink.setAttribute('href', 'https://peterkuo.github.io/webApps/');
         otherLink.setAttribute('target', '_blank');
         otherLink.setAttribute('rel', 'noopener noreferrer');
